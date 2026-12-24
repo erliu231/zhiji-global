@@ -20,3 +20,10 @@ export const marks = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.user, t.kind, t.key] })],
 );
+
+export const morningBriefs = sqliteTable("morning_briefs", {
+  date: text("date").primaryKey(),
+  lead: text("lead").notNull(),
+  items: text("items").notNull(),
+  updated: integer("updated").notNull(),
+});

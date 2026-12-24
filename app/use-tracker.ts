@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   groups,
   sourceIds,
@@ -15,6 +15,13 @@ import {
   type Scope,
   type History,
 } from "@/lib/reminders";
+import {
+  interpret,
+  morningNotice,
+  ranked,
+  priorityReason,
+  type Brief,
+} from "@/lib/insight";
 import { editions } from "@/lib/editions";
 
 function read<T>(name: string, initial: T): T {
@@ -51,6 +58,17 @@ export function useTracker() {
   );
   const [readIds, setReadIds] = useState<string[]>([]);
   const [scope, setScope] = useState<Scope>("all");
+  const [briefs, setBriefs] = useState<Brief[]>([]);
+  const [morning, setMorning] = useState(false);
+  function changeMorning(on: boolean) {
+    store("morning", on);
+    setMorning(on);
+  }
+  const [majorOnly, setMajorOnly] = useState(false);
+  function changeMajorOnly(value: boolean) {
+    setMajorOnly(value);
+    store("majorOnly", value);
+  }
   const [system, setSystem] = useState(false);
   const [canNotify, setCanNotify] = useState(false);
   const running = useRef(false);
@@ -151,6 +169,21 @@ export function useTracker() {
       setRefreshing(true);
       void syncMarks();
       try {
+        const saved = read<Brief[]>("briefs", []);
+        const latestBriefs = fetch("/api/digest", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(6500),
+        })
+          .then(async (r) => {
+            if (!r.ok) return saved;
+            const response = (await r.json()) as { editions?: Brief[] };
+            if (!Array.isArray(response.editions)) return saved;
+            const list = response.editions as Brief[];
+            store("briefs", list);
+            setBriefs(list);
+            return list;
+          })
+          .catch(() => saved);
         const cached = read<Feed>("cache", blank);
         const batches = await Promise.all(
           groups.map(async (ids, index): Promise<Feed> => {
@@ -189,7 +222,7 @@ export function useTracker() {
         setFeed(merged);
         store("cache", merged);
         const successes = data.status.filter((s) => s.ok).length;
-        const { updated, alerts } = newReleases(
+        const { updated, alerts: discovered } = newReleases(
           read<History>("baseline", {}),
           data.items,
           data.status.filter((s) => s.ok).map((s) => s.source),
@@ -197,11 +230,21 @@ export function useTracker() {
           read<Marks>("marks", emptyMarks).follow,
         );
         store("baseline", updated);
+        const explanations = new Map(
+          (await latestBriefs).flatMap((b) => b.items).map((x) => [x.id, x]),
+        );
+        const alerts = ranked(
+          discovered.filter(
+            (e) => !read("majorOnly", false) || !!priorityReason(e),
+          ),
+        ).map((e) => interpret(e, explanations.get(e.id)));
         if (alerts.length) {
+          const major = alerts.filter((e) => priorityReason(e)).length;
+          const first = alerts[0];
           const message =
-            alerts.length === 1
-              ? alerts[0].title
-              : alerts.length + " 条新动态 · " + alerts[0].title;
+            (major ? "重要更新 · " : "") +
+            first.title +
+            (alerts.length > 1 ? " 等 " + alerts.length + " 条" : "");
           notify(message);
           if (
             read("system", false) &&
@@ -212,12 +255,25 @@ export function useTracker() {
             void navigator.serviceWorker
               .getRegistration()
               .then((reg) =>
-                reg?.showNotification("智迹全球版 · 发现更新", {
-                  body: message,
-                  icon: "/app-192.png",
-                  tag: "zhiji-" + alerts[0].id,
-                  data: { open: "news" },
-                }),
+                reg?.showNotification(
+                  major
+                    ? "智迹全球版 · " + major + " 条重要更新"
+                    : "智迹全球版 · 发现更新",
+                  {
+                    body: major
+                      ? first.title +
+                        (first.title.includes(priorityReason(first))
+                          ? ""
+                          : " · " + priorityReason(first)) +
+                        (alerts.length > 1
+                          ? "，共 " + alerts.length + " 条"
+                          : "")
+                      : message,
+                    icon: "/app-192.png",
+                    tag: "zhiji-" + alerts[0].id,
+                    data: { open: "news" },
+                  },
+                ),
               )
               .catch(() => notify("请在铃铛里查看新动态"));
           }
@@ -253,6 +309,9 @@ export function useTracker() {
       void navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
     setScope(read("scope", "all"));
+    setMajorOnly(read("majorOnly", false));
+    setMorning(read("morning", false));
+    setBriefs(read<Brief[]>("briefs", []));
     setCanNotify("Notification" in window && "serviceWorker" in navigator);
     setSystem(
       "Notification" in window &&
@@ -317,22 +376,97 @@ export function useTracker() {
     setReadIds(next);
     store("read", next);
   }
+  const entries = useMemo(() => {
+    const notes = new Map(briefs.flatMap((b) => b.items).map((x) => [x.id, x]));
+    return newest([...feed.items, ...editions]).map((e) =>
+      interpret(e, notes.get(e.id)),
+    );
+  }, [feed.items, briefs]);
   useEffect(() => {
-    const records = newest([...feed.items, ...editions]).slice(0, 100);
+    const records = entries.slice(0, 100);
     store(
       "offline",
-      records.map(({ date, title, kind, summary, note }) => ({
+      records.map(({ date, title, kind, summary, insight }) => ({
         date,
         title,
         kind,
         summary,
-        note,
+        note: insight?.impact,
       })),
     );
-  }, [feed.items]);
-  const entries = newest([...feed.items, ...editions]);
+  }, [entries]);
+  useEffect(() => {
+    if (
+      !morning ||
+      !system ||
+      scope === "off" ||
+      refreshing ||
+      !feed.status.some((s) => s.ok)
+    )
+      return;
+    async function checkReport() {
+      if (
+        document.visibilityState !== "visible" ||
+        Notification.permission !== "granted" ||
+        !read("morning", false) ||
+        !read("system", false) ||
+        read("scope", "all" as Scope) === "off"
+      )
+        return;
+      const selected = entries.filter(
+        (e) =>
+          (scope !== "following" || marks.follow.includes(e.brand)) &&
+          (!majorOnly || !!priorityReason(e)),
+      );
+      const note = morningNotice(
+        Date.now(),
+        read("lastBrief", ""),
+        selected,
+        scope === "all" && !majorOnly ? briefs : [],
+      );
+      if (!note) return;
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg?.active || read<string>("lastBrief", "") === note.day) return;
+      store("lastBrief", note.day);
+      try {
+        await reg.showNotification("智迹全球版 · 每日早报", {
+          body: note.body,
+          tag: "zhiji-brief-" + note.day,
+          icon: "/app-192.png",
+          data: { open: "brief" },
+        });
+      } catch {
+        store("lastBrief", "");
+      }
+    }
+    const check = () => {
+      void checkReport().catch(() => {});
+    };
+    check();
+    const timer = window.setInterval(check, 30000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [
+    morning,
+    system,
+    scope,
+    majorOnly,
+    marks.follow,
+    refreshing,
+    entries,
+    briefs,
+    feed.status,
+  ]);
   return {
     refresh,
+    morning,
+    changeMorning,
+    briefs,
+    majorOnly,
+    changeMajorOnly,
     scope,
     changeScope,
     system,

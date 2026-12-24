@@ -23,6 +23,7 @@ import {
   type Brand,
   type Kind,
 } from "@/lib/catalog";
+import { ReadingPanel } from "./brief";
 import type { useTracker } from "./use-tracker";
 type Tracker = ReturnType<typeof useTracker>;
 
@@ -189,7 +190,7 @@ export function Featured({
   return (
     <section
       className={"hero hero-" + ["deepseek", "kimi", "qwen"][slide]}
-      aria-label="重点更新"
+      aria-label="精选动态"
       onTouchStart={(e) => {
         start.current = e.touches[0].clientX;
       }}
@@ -209,7 +210,7 @@ export function Featured({
         <div className="eyebrow">
           <span>
             <Sparkles />
-            重点更新
+            精选动态
           </span>
           <time>{entry.date.replaceAll("-", ".")}</time>
         </div>
@@ -253,6 +254,7 @@ export function Article({
           <span className="sep">·</span>
           <time>{e.date}</time>
           <KindLabel kind={e.kind} />
+          {e.insight?.reason && <span className="hotLabel">重要</span>}
         </div>
         <h3>
           <button className="stretch" onClick={() => open(e)}>
@@ -353,7 +355,8 @@ export function Detail({
         ))}
       </div>
       <p>{e.summary}</p>
-      {e.note && <p>{e.note}</p>}
+      {e.note && !e.insight?.original && <p>{e.note}</p>}
+      <ReadingPanel entry={e} />
       <a className="sourceLink" href={e.url} target="_blank" rel="noreferrer">
         <BookOpen />
         {e.sourceName || sources[e.source].name}

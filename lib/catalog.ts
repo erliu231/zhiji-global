@@ -413,6 +413,7 @@ export type Entry = {
   note?: string;
   sourceName?: string;
   releaseKey?: string;
+  insight?: import("./insight.ts").Interpretation;
   tags: string[];
 };
 export type Status = { source: Source; ok: boolean; checked: number };

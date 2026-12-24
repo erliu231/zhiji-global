@@ -171,3 +171,123 @@ test("Codex CLI releases shared by GitHub and RSS are displayed and announced on
     0,
   );
 });
+
+import {
+  priorityReason,
+  interpret,
+  ranked,
+  reportFor,
+  shiftDay,
+} from "../lib/insight.ts";
+import { serviceRequest, validateBrief } from "../lib/briefs.ts";
+test("priority distinguishes minor fixes, previews, migrations and model launches", () => {
+  const item = {
+    ...editions[0],
+    id: "test",
+    title: "版本 1.3",
+    kind: "版本更新",
+    note: "",
+    summary: "修复显示问题",
+  };
+  assert.equal(priorityReason(item), "");
+  assert.equal(
+    priorityReason({ ...item, kind: "模型发布", title: "内测版本" }),
+    "",
+  );
+  assert.equal(priorityReason({ ...item, note: "No breaking changes" }), "");
+  for (const patch of [
+    { kind: "模型发布" },
+    { kind: "开源发布" },
+    { note: "Deprecated API" },
+    { title: "价格下调" },
+    { kind: "预览版", note: "Critical security fix" },
+  ]) {
+    const major = { ...item, ...patch };
+    assert(priorityReason(major));
+    assert.equal(ranked([item, major])[0], major);
+  }
+});
+test("each entry has a Chinese reading, automated entries preserve the original", () => {
+  for (const e of editions)
+    assert.match(interpret(e).insight.impact, /[一-龥]/);
+  const e = {
+    ...editions[0],
+    id: "new",
+    note: "原文摘要 · Added support for tool calling.",
+  };
+  const auto = interpret(e);
+  assert.match(auto.insight.original, /Added/);
+  assert.equal(auto.insight.mode, "local");
+  const revised = interpret(e, {
+    id: e.id,
+    title: "支持工具调用",
+    summary: "可以新增工具。",
+    impact: "可先测试。",
+  });
+  assert.equal(revised.insight.mode, "brief");
+  assert.equal(revised.insight.original, auto.insight.original);
+  assert.equal(revised.title, "支持工具调用");
+});
+test("morning report uses publication dates with no padding on quiet days", () => {
+  assert.equal(shiftDay("2027-01-01", -1), "2026-12-31");
+  const day = reportFor(editions, "2026-12-23", []);
+  assert.equal(day.list.length, 10);
+  assert.equal(day.count, 8);
+  assert(day.major.length);
+  assert.equal(reportFor(editions, "2026-01-01", []).list.length, 0);
+});
+test("writer rejects browser and untrusted requests", () => {
+  const url = "https://example.chatgpt.site/api/digest";
+  const headers = { "x-zhiji-brief": "1" };
+  assert(serviceRequest(new Request(url, { headers })));
+  for (const more of [
+    { origin: "https://invalid.test" },
+    { "oai-authenticated-user-id": "demo" },
+    { "sec-fetch-site": "same-origin" },
+  ])
+    assert.equal(
+      serviceRequest(new Request(url, { headers: { ...headers, ...more } })),
+      false,
+    );
+  assert.equal(serviceRequest(new Request(url)), false);
+  assert.equal(
+    serviceRequest(new Request("https://example.com/api/digest", { headers })),
+    false,
+  );
+});
+test("writer binds readings to a unique, known article and its actual date", () => {
+  const issue = {
+    date: "2026-12-23",
+    lead: "昨日动态汇总。",
+    items: [
+      {
+        id: "codex-2026-12-23-cli-stable",
+        title: "更新了命令行",
+        summary: "可以配置。",
+        impact: "按需使用。",
+      },
+    ],
+  };
+  const valid = (input) => validateBrief(input, editions, "2026-12-24");
+  assert.deepEqual(valid(issue), issue);
+  for (const patch of [
+    { date: "2026-12-24" },
+    { date: "2026-12-22" },
+    { items: [...issue.items, ...issue.items] },
+    { lead: "不应包含 https://example.org" },
+    { items: [{ ...issue.items[0], id: "unknown" }] },
+  ])
+    assert.equal(valid({ ...issue, ...patch }), null);
+});
+
+import { morningNotice } from "../lib/insight.ts";
+test("morning notifications use Beijing hours and never send stale or duplicate reports", () => {
+  const now = Date.parse("2026-12-24T00:00:00Z");
+  const note = morningNotice(now, "", editions, []);
+  assert.equal(note.day, "2026-12-24");
+  assert.match(note.body, /10 条更新/);
+  assert.equal(morningNotice(now - 1, "", editions, []), null);
+  assert.equal(morningNotice(now + 4 * 3600000, "", editions, []), null);
+  assert.equal(morningNotice(now, note.day, editions, []), null);
+  assert.equal(morningNotice(now, "", [], []), null);
+});

@@ -1,0 +1,293 @@
+.morningBar {
+  width: 100%;
+  margin: 16px 0 22px;
+  padding: 16px 20px;
+  display: flex;
+  gap: 14px;
+  text-align: left;
+  border-color: #dce5f4;
+  background: linear-gradient(115deg, #fffaf2, #fff 38%, #f8fbff);
+  transition: border-color 0.15s;
+}
+.morningBar:hover {
+  border-color: #96b9ff;
+}
+.sunrise {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  height: 44px;
+  width: 44px;
+  color: #da6b1a;
+  background: #ffedcd;
+  border-radius: 14px;
+}
+.sunrise svg {
+  width: 26px;
+  height: 26px;
+}
+.morningCopy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.morningCopy b {
+  font-size: 1.06rem;
+  color: #172644;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.morningCopy time {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #7f6855;
+  font-variant-numeric: tabular-nums;
+}
+.morningCopy > span {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 0.935rem;
+  line-height: 1.5;
+  color: #546480;
+}
+.readBrief,
+.readingTitle,
+.briefHeader,
+.briefHeader small,
+.briefGroup h3,
+.reading strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.readBrief {
+  font-size: 0.9rem;
+  color: var(--blue);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.readBrief svg,
+.importantFilter svg,
+.briefHeader svg,
+.reading strong svg {
+  width: 17px;
+  height: 17px;
+}
+.importantFilter {
+  display: inline-flex;
+  gap: 4px;
+  padding: 0 10px;
+  color: #b95023;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.importantFilter[aria-pressed="true"],
+.importantFilter:hover,
+.hotLabel {
+  color: #b44318;
+  background: #ffebdb;
+}
+.hotLabel {
+  font-size: 0.81rem;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.news .hotLabel {
+  margin-right: 6px;
+}
+.scopeBar {
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 6px;
+}
+.briefHeader {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.briefHeader .selectBox select {
+  min-width: 150px;
+  width: auto;
+  padding-right: 32px;
+}
+.briefHeader small {
+  color: #66799a;
+  font-size: 0.88rem;
+}
+.briefLead {
+  border-radius: 14px;
+  background: linear-gradient(120deg, #fff1d8, #fff8ef 78%);
+  padding: 17px;
+  color: #97481b;
+  line-height: 1.6;
+}
+.briefLead b {
+  font-size: 0.94rem;
+}
+.briefLead p,
+.reading p {
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+}
+.briefLead p {
+  color: #563a24;
+}
+.briefGroup h3 {
+  margin: 22px 0 5px;
+  font-size: 1.06rem;
+}
+.briefGroup h3 span {
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: #64728b;
+}
+.briefGroup h3 svg {
+  width: 19px;
+  color: var(--blue);
+}
+.briefGroup h3 svg.lucide-flame,
+.reading strong {
+  color: #c14c12;
+}
+.briefGroup button {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  text-align: left;
+  gap: 13px;
+  padding: 15px 0;
+  border-bottom: 1px solid #e7ecf4;
+}
+.briefGroup button img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.briefGroup button > span {
+  flex: 1;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.briefGroup button:hover b {
+  color: var(--blue);
+}
+.briefGroup button > span > span {
+  display: block;
+  color: #536382;
+  margin-top: 5px;
+  font-size: 0.94rem;
+}
+.reading {
+  background: #f2f6ff;
+  padding: 16px 18px;
+  margin: 16px 0 20px;
+  border-radius: 13px;
+}
+.readingTitle {
+  font-weight: 650;
+  color: #224bcc;
+}
+.readingTitle svg {
+  width: 20px;
+}
+.reading small {
+  font-size: 0.82rem;
+  color: #556991;
+  font-weight: 400;
+  display: block;
+  line-height: 1.6;
+  white-space: normal;
+}
+.readingTitle small {
+  margin-left: auto;
+}
+.reading strong {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  margin-top: 8px;
+}
+.reading details {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.reading summary {
+  color: #365182;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.reading .translateButton {
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+.reading .machineText {
+  margin: 10px 0;
+}
+@media (max-width: 1160px) and (min-width: 901px) {
+  .scopeBar {
+    column-gap: 5px;
+  }
+  .regions button,
+  .categories button {
+    padding: 0 7px;
+  }
+  .importantFilter {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 720px) {
+  .scopeBar .regions {
+    min-width: 0;
+    flex: 1;
+  }
+  .importantFilter {
+    height: 38px;
+    background: #fff6ed;
+    font-size: 0.88rem;
+  }
+  .importantFilter[aria-pressed="true"] {
+    color: white;
+    background: #bd5016;
+  }
+  .morningBar {
+    gap: 10px;
+    padding: 13px 12px;
+    margin: 12px 0 16px;
+  }
+  .sunrise {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .morningCopy b {
+    font-size: 1rem;
+    gap: 9px;
+  }
+  .morningCopy > span {
+    font-size: 0.86rem;
+  }
+  .readBrief {
+    font-size: 0.84rem;
+  }
+  .readBrief svg {
+    display: none;
+  }
+  .reading {
+    padding: 13px;
+  }
+  .briefGroup button {
+    gap: 10px;
+  }
+  .briefHeader small {
+    font-size: 0.81rem;
+  }
+}

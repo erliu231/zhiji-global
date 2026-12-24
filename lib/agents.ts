@@ -38,6 +38,8 @@ function short(body: string) {
   const txt = plain(body)
     .replace(/^(?:What's changed|Highlights|Latest|更新说明)\s*/i, "")
     .trim();
+  if (!/[\u3400-\u9fff]/.test(txt))
+    return txt.length > 340 ? txt.slice(0, 336) + "…" : txt;
   const cut = txt.split(/(?<=[。！？])|\.\s/)[0];
   return cut.length > 112 ? cut.slice(0, 110) + "…" : cut;
 }

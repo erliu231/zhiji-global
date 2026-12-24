@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import {
   Search,
+  Flame,
   Bell,
   Settings,
   ChevronDown,
@@ -43,6 +44,8 @@ import {
   Logo,
   Modal,
 } from "./widgets";
+import { ranked, priorityReason } from "@/lib/insight";
+import { MorningTeaser, Report } from "./brief";
 import { useTracker } from "./use-tracker";
 
 const tabs = ["动态首页", "智能体库", "我的关注", "我的收藏"];
@@ -51,6 +54,7 @@ const format = (ts: number) =>
   new Date(ts + 28800000).toISOString().slice(5, 16).replace("T", " ");
 const normalize = (s: string) => s.toLowerCase().replace(/[\s.\-_]/g, "");
 type Sheet =
+  | "brief"
   | "news"
   | "settings"
   | "calendar"
@@ -62,6 +66,9 @@ type Sheet =
 export default function Home() {
   const t = useTracker();
   const { entries, marks, status, refreshing } = t;
+  const [important, setImportant] = useState(false);
+  const [issue, setIssue] = useState("");
+  const [fromBrief, setFromBrief] = useState(false);
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState("");
   const [brand, setBrand] = useState<Brand | "">("");
@@ -103,16 +110,28 @@ export default function Home() {
   }, [sheet]);
 
   useEffect(() => {
-    if (location.hash === "#news") {
-      setSheet("news");
-      history.replaceState(null, "", location.pathname);
-    }
+    const navigateFromLink = () => {
+      if (!["#brief", "#news"].includes(location.hash)) return;
+      setIssue("");
+      setFromBrief(false);
+      setSheet(location.hash === "#brief" ? "brief" : "news");
+      history.replaceState(null, "", location.pathname + location.search);
+    };
+    navigateFromLink();
+    window.addEventListener("hashchange", navigateFromLink);
     const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === "zhiji-brief") {
+        setIssue("");
+        setFromBrief(false);
+        setSheet("brief");
+      }
       if (event.data?.type === "zhiji-news") setSheet("news");
     };
     navigator.serviceWorker?.addEventListener("message", onMessage);
-    return () =>
+    return () => {
+      window.removeEventListener("hashchange", navigateFromLink);
       navigator.serviceWorker?.removeEventListener("message", onMessage);
+    };
   }, []);
   const q = normalize(query);
   const base = entries.filter(
@@ -122,6 +141,7 @@ export default function Home() {
   );
   const scoped = base.filter(
     (e) =>
+      (!important || !!priorityReason(e)) &&
       (!area || models[e.brand].region === area) &&
       (!category || models[e.brand].category === category),
   );
@@ -142,6 +162,9 @@ export default function Home() {
             e.summary,
             e.version,
             e.note,
+            e.insight?.reason,
+            e.insight?.original,
+            e.insight?.impact,
             ...e.tags,
             e.kind,
             e.date,
@@ -166,18 +189,35 @@ export default function Home() {
       : successes.length < sourceIds.length
         ? "部分已同步"
         : format(checked).slice(-5) + " 已同步";
-  const recent = entries.filter(
-    (e) =>
-      Date.parse(today) - Date.parse(e.date) < 7 * 86400000 &&
-      (t.scope !== "following" || marks.follow.includes(e.brand)),
+  const recent = ranked(
+    entries.filter(
+      (e) =>
+        Date.parse(today) - Date.parse(e.date) < 7 * 86400000 &&
+        (t.scope !== "following" || marks.follow.includes(e.brand)) &&
+        (!t.majorOnly || !!priorityReason(e)),
+    ),
   );
   const unread =
     t.scope === "off" ? [] : recent.filter((e) => !t.readIds.includes(e.id));
   const inHome =
-    tab === 0 && !area && !category && !query && !brand && !type && !date;
+    tab === 0 &&
+    !important &&
+    !area &&
+    !category &&
+    !query &&
+    !brand &&
+    !type &&
+    !date;
   const filtering =
-    !!area || !!category || !!query || !!brand || !!type || !!date;
+    !!important ||
+    !!area ||
+    !!category ||
+    !!query ||
+    !!brand ||
+    !!type ||
+    !!date;
   function clear() {
+    setImportant(false);
     setArea("");
     setCategory("");
     setBrand("");
@@ -193,6 +233,7 @@ export default function Home() {
     window.scrollTo(0, 0);
   }
   function open(e: Entry) {
+    if (sheet !== "detail") setFromBrief(sheet === "brief");
     setDetail(e);
     setSheet("detail");
     t.markRead([e]);
@@ -213,7 +254,8 @@ export default function Home() {
     window.scrollTo(0, 0);
   }
   function close() {
-    setSheet(null);
+    setSheet(sheet === "detail" && fromBrief ? "brief" : null);
+    setFromBrief(false);
     setDetail(null);
   }
   const calendar = (
@@ -292,6 +334,7 @@ export default function Home() {
   const title = tab === 0 ? "最新动态" : tabs[tab];
   const archive = tab === 1;
   const sheetTitles = {
+    brief: "每日早报",
     detail: "更新详情",
     news: "更新提醒",
     settings: "同步与设置",
@@ -369,6 +412,17 @@ export default function Home() {
       <main className="wrap layout">
         <section className="stream">
           {inHome && <Featured entries={entries} open={open} />}
+          {inHome && (
+            <MorningTeaser
+              entries={entries}
+              day={today}
+              briefs={t.briefs}
+              show={() => {
+                setIssue("");
+                setSheet("brief");
+              }}
+            />
+          )}
           <div className="toolbar">
             <h2>{title}</h2>
             <button
@@ -426,6 +480,18 @@ export default function Home() {
                 </button>
               ))}
             </div>
+            <button
+              className="importantFilter"
+              aria-pressed={important}
+              onClick={() => {
+                setImportant(!important);
+                setDate("");
+                setLimit(10);
+              }}
+            >
+              <Flame />
+              重要
+            </button>
             <div className="categories" role="group" aria-label="用途">
               {categories.map((k) => (
                 <button
@@ -608,8 +674,23 @@ export default function Home() {
           title={sheetTitles[sheet]}
           close={close}
         >
+          {sheet === "brief" && (
+            <Report
+              day={issue || today}
+              change={setIssue}
+              today={today}
+              entries={entries}
+              open={open}
+              briefs={t.briefs}
+              unavailable={status.some((s) => !s.ok)}
+            />
+          )}
           {sheet === "detail" && detail && (
-            <Detail t={t} e={detail} open={open} />
+            <Detail
+              t={t}
+              e={entries.find((e) => e.id === detail.id) || detail}
+              open={open}
+            />
           )}
           {sheet === "calendar" && calendar}
           {sheet === "filter" && (
@@ -645,6 +726,7 @@ export default function Home() {
               <div className="messageIntro">
                 <span>
                   近 7 天 · {t.scope === "following" ? "我的关注" : "全部产品"}
+                  {t.majorOnly ? " · 重要" : ""}
                 </span>
                 <button
                   disabled={!unread.length}
@@ -658,6 +740,7 @@ export default function Home() {
                 <button key={e.id} className="news" onClick={() => open(e)}>
                   <Logo brand={e.brand} />
                   <span>
+                    {e.insight?.reason && <b className="hotLabel">重要</b>}
                     {e.title}
                     <small>{e.date}</small>
                   </span>
@@ -667,8 +750,8 @@ export default function Home() {
               {!recent.length && <p>近 7 天暂无更新。</p>}
               <p className="muted">
                 页面在前台时每 15
-                分钟检查一次，首次检查不弹窗。这里的开关只管本设备，ChatGPT
-                每小时的消息提醒需在任务中单独管理。
+                分钟检查一次，首次只建立更新记录。这里的开关只管理本设备。ChatGPT
+                消息任务需要单独设置。
               </p>
             </>
           )}
@@ -820,6 +903,18 @@ function ReminderPanel({ t }: { t: ReturnType<typeof useTracker> }) {
         </label>
       </div>
       <div className="messageIntro">
+        <span>只提醒重要更新</span>
+        <button
+          role="switch"
+          aria-label="只提醒重要更新"
+          aria-checked={t.majorOnly}
+          disabled={t.scope === "off"}
+          onClick={() => t.changeMajorOnly(!t.majorOnly)}
+        >
+          <i />
+        </button>
+      </div>
+      <div className="messageIntro">
         <span>系统通知</span>
         <button
           role="switch"
@@ -831,6 +926,25 @@ function ReminderPanel({ t }: { t: ReturnType<typeof useTracker> }) {
           <i />
         </button>
       </div>
+      <div className="messageIntro">
+        <span>早报通知 · 08:00</span>
+        <button
+          role="switch"
+          aria-label="早报通知"
+          aria-checked={t.morning && t.system && t.scope !== "off"}
+          disabled={!t.system || t.scope === "off"}
+          onClick={() => t.changeMorning(!t.morning)}
+        >
+          <i />
+        </button>
+      </div>
+      <small>
+        开启系统通知后可订阅早报。北京时间上午 8 点至 12
+        点，在应用前台首次检查到符合范围的昨日更新时提醒一次。
+      </small>
+      <small>
+        重要更新包括新模型、关键能力开放、接口迁移、价格调整和重要安全修复。常规更新仍可在首页查看。
+      </small>
       {!t.canNotify && (
         <small>此浏览器暂不支持系统通知，仍可查看站内提醒。</small>
       )}

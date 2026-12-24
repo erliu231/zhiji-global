@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./brief.css";
 
 export const metadata: Metadata = {
   title: "智迹全球版 · 国内外智能体与模型追踪",

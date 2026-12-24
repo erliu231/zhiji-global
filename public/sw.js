@@ -69,6 +69,8 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(
     (async () => {
+      const target =
+        event.notification.data?.open === "brief" ? "brief" : "news";
       const windows = await self.clients.matchAll({
         type: "window",
         includeUncontrolled: true,
@@ -78,10 +80,10 @@ self.addEventListener("notificationclick", (event) => {
       );
       if (app) {
         await app.focus();
-        app.postMessage({ type: "zhiji-news" });
+        app.postMessage({ type: "zhiji-" + target });
         return;
       }
-      await self.clients.openWindow("/#news");
+      await self.clients.openWindow("/#" + target);
     })(),
   );
 });
