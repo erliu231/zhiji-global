@@ -1,0 +1,14 @@
+{
+  "name": "智迹全球版 · 国内外智能体与模型追踪",
+  "short_name":"智迹全球版",
+  "lang":"zh-CN",
+  "start_url":"/",
+  "scope":"/",
+  "display":"standalone",
+  "background_color":"#f5f7fb",
+  "theme_color":"#ffffff",
+  "icons":[
+    {"src":"/app-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"/app-512.png","type":"image/png","sizes":"512x512"}
+  ]
+}

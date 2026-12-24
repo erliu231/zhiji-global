@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>智迹全球版 · 离线阅读</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f7fb;
+      color: #17223b;
+      font:
+        16px/1.7 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 760px;
+      padding: 0 16px 40px;
+      margin: auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 20px 0;
+      font-size: 20px;
+      font-weight: 650;
+    }
+    a {
+      margin-left: auto;
+      font-size: 15px;
+      text-decoration: none;
+      color: #285ff5;
+    }
+    details,
+    input {
+      display: block;
+      width: 100%;
+      background: #fff;
+      border: 1px solid #e5eafa;
+      padding: 16px 18px;
+      border-radius: 14px;
+      margin: 14px 0;
+      color: inherit;
+      font: inherit;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    small,
+    p {
+      color: #53637e;
+    }
+    small {
+      display: block;
+      font-size: 14px;
+      font-weight: 400;
+    }
+  </style>
+  <main>
+    <header>
+      <img src="/favicon.svg" width="36" height="36" alt="" />智迹全球版 · 离线阅读<a
+        href="/"
+        >重新连接</a
+      >
+    </header>
+    <p id="message">暂时无法联网，以下是此设备保存的公开动态。</p>
+    <input type="search" placeholder="搜索历史动态" aria-label="搜索历史动态" />
+    <section></section>
+  </main>
+  <script src="/offline.js"></script>
+</html>
