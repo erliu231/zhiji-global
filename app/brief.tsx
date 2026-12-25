@@ -23,7 +23,7 @@ export function MorningTeaser({
   briefs: Brief[];
   show: () => void;
 }) {
-  const report = reportFor(entries, shiftDay(day, -1), briefs);
+  const report = day ? reportFor(entries, shiftDay(day, -1), briefs) : null;
   return (
     <button
       type="button"
@@ -39,9 +39,11 @@ export function MorningTeaser({
           每日早报 <time>{day.slice(5).replace("-", " / ")}</time>
         </b>
         <span>
-          {report.list.length
+          {report?.list.length
             ? report.lead
-            : "昨日暂无已收录更新，查看往期早报"}
+            : report
+              ? "昨日暂无已收录更新，查看往期早报"
+              : "正在整理昨日动态…"}
         </span>
       </span>
       <span className="readBrief">

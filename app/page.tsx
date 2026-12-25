@@ -79,14 +79,18 @@ export default function Home() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [detail, setDetail] = useState<Entry | null>(null);
   const [limit, setLimit] = useState(10);
-  const [today, setToday] = useState(beijingDay);
+  // A page can be rendered before midnight and opened on the next Beijing day.
+  const [today, setToday] = useState("");
   const [install, setInstall] = useState<
     (Event & { prompt: () => Promise<void> }) | null
   >(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const check = window.setInterval(() => setToday(beijingDay()), 60000);
+    const syncDay = () => setToday(beijingDay());
+    syncDay();
+    const check = window.setInterval(syncDay, 60000);
+    window.addEventListener("focus", syncDay);
     const installer = (e: Event) => {
       e.preventDefault();
       setInstall(e as Event & { prompt: () => Promise<void> });
@@ -94,6 +98,7 @@ export default function Home() {
     window.addEventListener("beforeinstallprompt", installer);
     return () => {
       clearInterval(check);
+      window.removeEventListener("focus", syncDay);
       window.removeEventListener("beforeinstallprompt", installer);
     };
   }, []);
