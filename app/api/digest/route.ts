@@ -14,7 +14,7 @@ function json(data: unknown, status = 200) {
 }
 async function records() {
   const rows = await env
-    .DB!.prepare("SELECT id, payload FROM source_cache")
+    .DB!.prepare("SELECT id, payload FROM source_cache WHERE id NOT LIKE 'v3-board:%'")
     .all<{ id: Source; payload: string }>();
   const sourceItems = rows.results
     .filter((row) => sourceIds.includes(row.id))

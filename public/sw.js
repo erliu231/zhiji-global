@@ -70,7 +70,11 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     (async () => {
       const target =
-        event.notification.data?.open === "brief" ? "brief" : "news";
+        event.notification.data?.open === "ranks"
+          ? "ranks"
+          : event.notification.data?.open === "brief"
+            ? "brief"
+            : "news";
       const windows = await self.clients.matchAll({
         type: "window",
         includeUncontrolled: true,

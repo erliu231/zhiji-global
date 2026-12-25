@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   const maxAge = manual ? 60_000 : 600_000;
   const now = Date.now();
   const stored = await db
-    ?.prepare("SELECT id, checked, payload FROM source_cache")
+    ?.prepare("SELECT id, checked, payload FROM source_cache WHERE id NOT LIKE 'v3-board:%'")
     .all<Row>()
     .catch(() => null);
   const rows = new Map(stored?.results?.map((row) => [row.id, row]));

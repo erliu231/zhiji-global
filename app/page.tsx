@@ -23,7 +23,11 @@ import {
   SlidersHorizontal,
   CircleCheck,
   Info,
+  Trophy,
 } from "lucide-react";
+import { useRanks } from "./use-ranks";
+import { Ranking, RankTeaser } from "./ranking";
+import { Directory, totalProducts } from "./directory";
 import {
   beijingDay,
   brands,
@@ -48,8 +52,8 @@ import { ranked, priorityReason } from "@/lib/insight";
 import { MorningTeaser, Report } from "./brief";
 import { useTracker } from "./use-tracker";
 
-const tabs = ["动态首页", "智能体库", "我的关注", "我的收藏"];
-const icons = [Newspaper, LayoutGrid, Heart, Bookmark];
+const tabs = ["动态首页", "智能体库", "我的关注", "我的收藏", "全球榜单"];
+const icons = [Newspaper, LayoutGrid, Heart, Bookmark, Trophy];
 const format = (ts: number) =>
   new Date(ts + 28800000).toISOString().slice(5, 16).replace("T", " ");
 const normalize = (s: string) => s.toLowerCase().replace(/[\s.\-_]/g, "");
@@ -70,6 +74,8 @@ export default function Home() {
   const [issue, setIssue] = useState("");
   const [fromBrief, setFromBrief] = useState(false);
   const [tab, setTab] = useState(0);
+  const ranks = useRanks(t, tab);
+  const [versions, setVersions] = useState(false);
   const [query, setQuery] = useState("");
   const [brand, setBrand] = useState<Brand | "">("");
   const [area, setArea] = useState("");
@@ -116,6 +122,11 @@ export default function Home() {
 
   useEffect(() => {
     const navigateFromLink = () => {
+      if (location.hash === "#ranks" || location.hash === "#library") {
+        go(location.hash === "#ranks" ? 4 : 1);
+        history.replaceState(null, "", location.pathname + location.search);
+        return;
+      }
       if (!["#brief", "#news"].includes(location.hash)) return;
       setIssue("");
       setFromBrief(false);
@@ -125,6 +136,7 @@ export default function Home() {
     navigateFromLink();
     window.addEventListener("hashchange", navigateFromLink);
     const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === "zhiji-ranks") go(4);
       if (event.data?.type === "zhiji-brief") {
         setIssue("");
         setFromBrief(false);
@@ -232,6 +244,7 @@ export default function Home() {
     setLimit(10);
   }
   function go(index: number) {
+    setVersions(false);
     setTab(index);
     clear();
     setSheet(null);
@@ -320,7 +333,8 @@ export default function Home() {
   );
   const nav = (
     <nav aria-label="主导航">
-      {tabs.map((name, i) => {
+      {[0, 1, 4, 2, 3].map((i) => {
+        const name = tabs[i];
         const Icon = icons[i];
         return (
           <button
@@ -382,7 +396,7 @@ export default function Home() {
         <div className="wrap headerInner">
           <button className="brand" onClick={() => go(0)} aria-label="智迹首页">
             <img src="/favicon.svg" alt="" />
-            智迹<span className="globalLabel">全球版</span>
+            智迹<span className="globalLabel">全球版 3.0</span>
           </button>
           {nav}
           <div className="tools">
@@ -414,265 +428,303 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <main className="wrap layout">
-        <section className="stream">
-          {inHome && <Featured entries={entries} open={open} />}
-          {inHome && (
-            <MorningTeaser
-              entries={entries}
-              day={today}
-              briefs={t.briefs}
-              show={() => {
-                setIssue("");
-                setSheet("brief");
-              }}
-            />
-          )}
-          <div className="toolbar">
-            <h2>{title}</h2>
-            <button
-              className={
-                "status " +
-                (!refreshing && successes.length !== sourceIds.length
-                  ? "warn"
-                  : "")
-              }
-              onClick={() => setSheet("settings")}
-              title="查看数据来源与同步状态"
-            >
-              <i />
-              {syncLabel}
-            </button>
-            <div className="filters">{filters}</div>
-            <button
-              aria-label="按日期筛选"
-              className="smallOnly iconBtn"
-              onClick={() => setSheet("calendar")}
-            >
-              <CalendarDays />
-            </button>
-            <button
-              aria-label="筛选动态"
-              className="smallOnly iconBtn"
-              onClick={() => setSheet("filter")}
-            >
-              <SlidersHorizontal />
-            </button>
-            <button
-              className="iconBtn refresh"
-              disabled={refreshing}
-              onClick={() => void t.refresh(true)}
-              title="刷新动态"
-              aria-label="刷新动态"
-            >
-              <RefreshCw className={refreshing ? "spin" : ""} />
-            </button>
-          </div>
-          <div className="scopeBar" aria-label="分类浏览">
-            <div className="regions" role="group" aria-label="地区">
-              {["", "国内", "海外"].map((k) => (
-                <button
-                  key={k}
-                  aria-pressed={area === k}
-                  onClick={() => {
-                    setArea(k);
-                    setBrand("");
-                    setDate("");
-                    setLimit(10);
-                  }}
-                >
-                  {k || "全部"}
-                </button>
-              ))}
-            </div>
-            <button
-              className="importantFilter"
-              aria-pressed={important}
-              onClick={() => {
-                setImportant(!important);
-                setDate("");
-                setLimit(10);
-              }}
-            >
-              <Flame />
-              重要
-            </button>
-            <div className="categories" role="group" aria-label="用途">
-              {categories.map((k) => (
-                <button
-                  key={k}
-                  aria-pressed={category === k}
-                  onClick={() => {
-                    setCategory(category === k ? "" : k);
-                    setBrand("");
-                    setDate("");
-                    setLimit(10);
-                  }}
-                >
-                  {k}
-                </button>
-              ))}
-            </div>
-          </div>
-          {archive && !filtering && (
-            <p className="archiveIntro">
-              共 {brands.length} 个智能体与模型 ·{" "}
-              {brands.filter((b) => models[b].region === "国内").length}{" "}
-              个国内，{brands.filter((b) => models[b].region === "海外").length}{" "}
-              个海外
-            </p>
-          )}
-          {filtering && (
-            <div className="applied">
-              {query && (
-                <button onClick={() => search("")}>
-                  “{query}” <X />
-                </button>
-              )}
-              {brand && (
-                <button onClick={() => setBrand("")}>
-                  {models[brand].name}
-                  <X />
-                </button>
-              )}
-              {type && (
-                <button onClick={() => setType("")}>
-                  {type}
-                  <X />
-                </button>
-              )}
-              {date && (
-                <button onClick={() => setDate("")}>
-                  {date}
-                  <X />
-                </button>
-              )}
-              <span>{filtered.length} 条动态</span>
-              <button className="clear" onClick={clear}>
-                清除筛选
+      {tab === 4 ? (
+        <Ranking r={ranks} query={query} />
+      ) : tab === 1 && !versions ? (
+        <main>
+          <Directory
+            r={ranks}
+            t={t}
+            query={query}
+            pick={pickModel}
+            versions={() => {
+              clear();
+              setVersions(true);
+            }}
+          />
+        </main>
+      ) : (
+        <main className="wrap layout">
+          <section className="stream">
+            {tab === 2 && (
+              <Directory
+                r={ranks}
+                t={t}
+                query={query}
+                pick={pickModel}
+                followOnly
+              />
+            )}
+            {tab === 1 && (
+              <button className="v-back" onClick={() => go(1)}>
+                ← 返回产品目录
               </button>
-            </div>
-          )}
-          {!filtered.length ? (
-            <section className="panel empty">
-              <Inbox />
-              <h3>
-                {filtering
-                  ? "没有匹配的更新"
-                  : tab === 2
-                    ? "还没有关注产品"
-                    : "还没有收藏动态"}
-              </h3>
-              <p>
-                {filtering
-                  ? "换个关键词，或清除筛选条件。"
-                  : tab === 2
-                    ? "在智能体库关注感兴趣的智能体和模型，集中查看它们的最新变化。"
-                    : "点击动态右上角的书签，方便以后回看。"}
-              </p>
+            )}
+            {inHome && <Featured entries={entries} open={open} />}
+            {inHome && <RankTeaser r={ranks} open={() => go(4)} />}
+            {inHome && (
+              <MorningTeaser
+                entries={entries}
+                day={today}
+                briefs={t.briefs}
+                show={() => {
+                  setIssue("");
+                  setSheet("brief");
+                }}
+              />
+            )}
+            <div className="toolbar">
+              <h2>{title}</h2>
               <button
-                className="primary"
-                onClick={() => (filtering ? clear() : go(tab === 2 ? 1 : 0))}
+                className={
+                  "status " +
+                  (!refreshing && successes.length !== sourceIds.length
+                    ? "warn"
+                    : "")
+                }
+                onClick={() => setSheet("settings")}
+                title="查看数据来源与同步状态"
               >
-                {filtering
-                  ? "显示全部"
-                  : tab === 2
-                    ? "浏览智能体库"
-                    : "查看最新动态"}
+                <i />
+                {syncLabel}
               </button>
-            </section>
-          ) : archive ? (
-            <div className="library">
-              {availableBrands.map((b) => {
-                const history = filtered.filter((e) => e.brand === b);
-                return (
-                  <section key={b} className="panel libraryItem">
-                    <div className="modelRow">
-                      <Logo brand={b} />
-                      <div>
-                        <b>{models[b].name}</b>
-                        <small>
-                          {models[b].region} · {models[b].org}
-                        </small>
-                      </div>
-                      <Follow brand={b} t={t} />
-                    </div>
-                    <p>{models[b].about}</p>
-                    {history.slice(0, 3).map((e) => (
-                      <button
-                        key={e.id}
-                        className="related"
-                        onClick={() => open(e)}
-                      >
-                        <time>{e.date.slice(5)}</time>
-                        {e.title}
-                      </button>
-                    ))}
-                    <button className="moreModel" onClick={() => pickModel(b)}>
-                      查看全部版本记录
-                    </button>
-                  </section>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="cards">
-              {filtered.slice(0, limit).map((e) => (
-                <Article key={e.id} entry={e} open={open} t={t} />
-              ))}
-              {limit < filtered.length && (
-                <button className="load" onClick={() => setLimit(limit + 10)}>
-                  加载更多动态
-                  <ChevronDown />
-                </button>
-              )}
-            </div>
-          )}
-        </section>
-        <aside>
-          {calendar}
-          <section className="panel overview">
-            <div className="panelHead">
-              <h2>
-                <Layers />
-                智能体与模型
-              </h2>
-              <button className="quiet" onClick={() => go(1)}>
-                查看全部 {brands.length}
+              <div className="filters">{filters}</div>
+              <button
+                aria-label="按日期筛选"
+                className="smallOnly iconBtn"
+                onClick={() => setSheet("calendar")}
+              >
+                <CalendarDays />
+              </button>
+              <button
+                aria-label="筛选动态"
+                className="smallOnly iconBtn"
+                onClick={() => setSheet("filter")}
+              >
+                <SlidersHorizontal />
+              </button>
+              <button
+                className="iconBtn refresh"
+                disabled={refreshing}
+                onClick={() => void t.refresh(true)}
+                title="刷新动态"
+                aria-label="刷新动态"
+              >
+                <RefreshCw className={refreshing ? "spin" : ""} />
               </button>
             </div>
-            {sidebar.map((b) => (
-              <div className="modelRow" key={b}>
-                <button
-                  className="modelLink"
-                  onClick={() => pickModel(b)}
-                  title={"查看" + models[b].name + "的版本记录"}
-                >
-                  <Logo brand={b} />
-                  <span>
-                    <b>{models[b].name}</b>
-                    <small>
-                      {models[b].category} · {latest(b).date.slice(5)}
-                    </small>
-                  </span>
-                </button>
-                <Follow brand={b} t={t} />
+            <div className="scopeBar" aria-label="分类浏览">
+              <div className="regions" role="group" aria-label="地区">
+                {["", "国内", "海外"].map((k) => (
+                  <button
+                    key={k}
+                    aria-pressed={area === k}
+                    onClick={() => {
+                      setArea(k);
+                      setBrand("");
+                      setDate("");
+                      setLimit(10);
+                    }}
+                  >
+                    {k || "全部"}
+                  </button>
+                ))}
               </div>
-            ))}
+              <button
+                className="importantFilter"
+                aria-pressed={important}
+                onClick={() => {
+                  setImportant(!important);
+                  setDate("");
+                  setLimit(10);
+                }}
+              >
+                <Flame />
+                重要
+              </button>
+              <div className="categories" role="group" aria-label="用途">
+                {categories.map((k) => (
+                  <button
+                    key={k}
+                    aria-pressed={category === k}
+                    onClick={() => {
+                      setCategory(category === k ? "" : k);
+                      setBrand("");
+                      setDate("");
+                      setLimit(10);
+                    }}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {archive && !filtering && (
+              <p className="archiveIntro">
+                共 {brands.length} 个智能体与模型 ·{" "}
+                {brands.filter((b) => models[b].region === "国内").length}{" "}
+                个国内，
+                {brands.filter((b) => models[b].region === "海外").length}{" "}
+                个海外
+              </p>
+            )}
+            {filtering && (
+              <div className="applied">
+                {query && (
+                  <button onClick={() => search("")}>
+                    “{query}” <X />
+                  </button>
+                )}
+                {brand && (
+                  <button onClick={() => setBrand("")}>
+                    {models[brand].name}
+                    <X />
+                  </button>
+                )}
+                {type && (
+                  <button onClick={() => setType("")}>
+                    {type}
+                    <X />
+                  </button>
+                )}
+                {date && (
+                  <button onClick={() => setDate("")}>
+                    {date}
+                    <X />
+                  </button>
+                )}
+                <span>{filtered.length} 条动态</span>
+                <button className="clear" onClick={clear}>
+                  清除筛选
+                </button>
+              </div>
+            )}
+            {!filtered.length &&
+            tab === 2 &&
+            ranks.watched.length > 0 ? null : !filtered.length ? (
+              <section className="panel empty">
+                <Inbox />
+                <h3>
+                  {filtering
+                    ? "没有匹配的更新"
+                    : tab === 2
+                      ? "还没有关注产品"
+                      : "还没有收藏动态"}
+                </h3>
+                <p>
+                  {filtering
+                    ? "换个关键词，或清除筛选条件。"
+                    : tab === 2
+                      ? "在智能体库关注感兴趣的智能体和模型，集中查看它们的最新变化。"
+                      : "点击动态右上角的书签，方便以后回看。"}
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => (filtering ? clear() : go(tab === 2 ? 1 : 0))}
+                >
+                  {filtering
+                    ? "显示全部"
+                    : tab === 2
+                      ? "浏览智能体库"
+                      : "查看最新动态"}
+                </button>
+              </section>
+            ) : archive ? (
+              <div className="library">
+                {availableBrands.map((b) => {
+                  const history = filtered.filter((e) => e.brand === b);
+                  return (
+                    <section key={b} className="panel libraryItem">
+                      <div className="modelRow">
+                        <Logo brand={b} />
+                        <div>
+                          <b>{models[b].name}</b>
+                          <small>
+                            {models[b].region} · {models[b].org}
+                          </small>
+                        </div>
+                        <Follow brand={b} t={t} />
+                      </div>
+                      <p>{models[b].about}</p>
+                      {history.slice(0, 3).map((e) => (
+                        <button
+                          key={e.id}
+                          className="related"
+                          onClick={() => open(e)}
+                        >
+                          <time>{e.date.slice(5)}</time>
+                          {e.title}
+                        </button>
+                      ))}
+                      <button
+                        className="moreModel"
+                        onClick={() => pickModel(b)}
+                      >
+                        查看全部版本记录
+                      </button>
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="cards">
+                {filtered.slice(0, limit).map((e) => (
+                  <Article key={e.id} entry={e} open={open} t={t} />
+                ))}
+                {limit < filtered.length && (
+                  <button className="load" onClick={() => setLimit(limit + 10)}>
+                    加载更多动态
+                    <ChevronDown />
+                  </button>
+                )}
+              </div>
+            )}
           </section>
-          <div className="extra">
-            <button onClick={() => setSheet("settings")}>
-              <Globe2 />
-              数据来源
-            </button>
-            <span />
-            <button onClick={() => setSheet("install")}>
-              <Smartphone />
-              手机使用
-            </button>
-          </div>
-        </aside>
-      </main>
+          <aside>
+            {calendar}
+            <section className="panel overview">
+              <div className="panelHead">
+                <h2>
+                  <Layers />
+                  智能体与模型
+                </h2>
+                <button className="quiet" onClick={() => go(1)}>
+                  查看全部 {totalProducts}
+                </button>
+              </div>
+              {sidebar.map((b) => (
+                <div className="modelRow" key={b}>
+                  <button
+                    className="modelLink"
+                    onClick={() => pickModel(b)}
+                    title={"查看" + models[b].name + "的版本记录"}
+                  >
+                    <Logo brand={b} />
+                    <span>
+                      <b>{models[b].name}</b>
+                      <small>
+                        {models[b].category} · {latest(b).date.slice(5)}
+                      </small>
+                    </span>
+                  </button>
+                  <Follow brand={b} t={t} />
+                </div>
+              ))}
+            </section>
+            <div className="extra">
+              <button onClick={() => setSheet("settings")}>
+                <Globe2 />
+                数据来源
+              </button>
+              <span />
+              <button onClick={() => setSheet("install")}>
+                <Smartphone />
+                手机使用
+              </button>
+            </div>
+          </aside>
+        </main>
+      )}
       {sheet && (
         <Modal
           key={sheet === "detail" ? detail?.id : sheet}
