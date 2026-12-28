@@ -146,9 +146,9 @@ export function Directory({
     <div className={followOnly ? "v-atlas v-follow" : "wrap v-atlas"}>
       {followOnly ? (
         <>
-          <h2>本机关注</h2>
+          <h2>我的星标</h2>
           <p className="v-note">
-            新增产品、模型与参排项仅保存在当前浏览器。下方为原有关注动态。
+            星标会和关注、收藏一起保存。可以在设置里查看同步状态。
           </p>
           <ModelGrid rows={saved} r={r} show={show} />
         </>
@@ -244,7 +244,7 @@ export function Directory({
           <p className="v-note">
             {modelView
               ? "按 modelgrep 标注的发布日期排列，未收录测评分数的版本仍可查看参数。"
-              : "更新动态提供中文解读，版本追踪展示最近五条 GitHub 发布，官网入口仅提供访问链接。星标关注保存在本机。"}{" "}
+              : "更新动态提供中文解读，版本追踪展示最近五条 GitHub 发布，官网入口仅提供访问链接。点星标后可在「我的关注」里找到它。"}{" "}
             {checking
               ? "正在检查更新…"
               : (modelView ? r.data.model?.fallback : stale.size > 0)

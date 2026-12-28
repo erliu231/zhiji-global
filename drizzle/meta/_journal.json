@@ -15,6 +15,13 @@
       "when": 1798117340141,
       "tag": "0001_black_groot",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798457447157,
+      "tag": "0002_sync_sources",
+      "breakpoints": true
     }
   ]
 }

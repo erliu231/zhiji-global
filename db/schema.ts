@@ -27,3 +27,26 @@ export const morningBriefs = sqliteTable("morning_briefs", {
   items: text("items").notNull(),
   updated: integer("updated").notNull(),
 });
+
+export const sourceHealth = sqliteTable("source_health", {
+  id: text("id").primaryKey(),
+  attempted: integer("attempted").notNull(),
+  succeeded: integer("succeeded").notNull(),
+  failures: integer("failures").notNull(),
+});
+
+export const boardHistory = sqliteTable(
+  "board_history",
+  {
+    source: text("source").notNull(),
+    day: text("day").notNull(),
+    updated: integer("updated").notNull(),
+    positions: text("positions").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.source, t.day] })],
+);
+
+export const checkWindows = sqliteTable("check_windows", {
+  part: text("part").primaryKey(),
+  started: integer("started").notNull(),
+});

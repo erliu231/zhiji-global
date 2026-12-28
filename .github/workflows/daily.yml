@@ -1,0 +1,48 @@
+name: 智迹 4.1 每日榜单与版本备份
+on:
+  schedule:
+    - cron: '37 23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: daily-beta41-backup
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: beta-4.1
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: 从公开来源采集榜单和开源版本
+        run: |
+          cp lib/rank-data.json "$RUNNER_TEMP/last.json"
+          node scripts/rank-data.mjs || { sleep 30; node scripts/rank-data.mjs; }
+      - name: 核对数据和解析结果
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          import { acceptable } from "./lib/guard-data.ts";
+          import { sources } from "./lib/rank.ts";
+          const last=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/last.json","utf8"));
+          const next=JSON.parse(readFileSync("lib/rank-data.json","utf8"));
+          for (const k of sources) {
+            if (!acceptable(next[k], last[k], Date.now())) throw Error("数据不完整 " + k);
+          }
+          NODE
+          node --test tests/ranks.test.mjs tests/sync.test.mjs
+      - name: 留存已核对的公开数据
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: zhiji-4.1-rank-data-${{ github.run_id }}
+          path: lib/rank-data.json
+          if-no-files-found: error
+          retention-days: 30

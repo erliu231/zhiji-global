@@ -1,4 +1,5 @@
 "use client";
+import { oldStars } from "@/lib/watch";
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
@@ -40,9 +41,9 @@ function store(name: string, value: unknown) {
   }
 }
 const blank: Feed = { items: [], status: [] };
-type Marks = { follow: Brand[]; save: string[] };
+type Marks = { follow: Brand[]; save: string[]; watch: string[] };
 type Operation = { kind: keyof Marks; key: string; on: boolean };
-const emptyMarks: Marks = { follow: [], save: [] };
+const emptyMarks: Marks = { follow: [], save: [], watch: [] };
 function applyOp(m: Marks, op: Operation): Marks {
   const list = m[op.kind].filter((k) => k !== op.key);
   return { ...m, [op.kind]: op.on ? [op.key, ...list] : list };
@@ -134,7 +135,7 @@ export function useTracker() {
           setSync("local");
           return;
         }
-        if (!Array.isArray(m.follow) || !Array.isArray(m.save)) throw Error();
+        if (!Array.isArray(m.follow) || !Array.isArray(m.save) || !Array.isArray(m.watch)) throw Error();
         let updated: Marks = m;
         while (pending.current.length) {
           const op = pending.current[0];
@@ -318,8 +319,19 @@ export function useTracker() {
         Notification.permission === "granted" &&
         read("system", false),
     );
-    setMarks(read("marks", emptyMarks));
-    pending.current = read<Operation[]>("queue", []);
+    const local = { ...emptyMarks, ...read<Marks>("marks", emptyMarks) };
+    const queue = read<Operation[]>("queue", []);
+    try {
+      const legacyKey = "zj3:watched";
+      const stars = oldStars(JSON.parse(localStorage.getItem(legacyKey) || "null"), queue);
+      if (stars.length) {
+        local.watch = [...new Set([...local.watch, ...stars])];
+        queue.push(...stars.map(key => ({ kind: "watch" as const, key, on: true })));
+      }
+      if (store("queue", queue) && store("marks", local)) localStorage.removeItem(legacyKey);
+    } catch { /* Keep in-memory preferences when local storage is disabled. */ }
+    pending.current = queue;
+    setMarks(local);
     setFeed(read("cache", blank));
     setReadIds(read("read", []));
     void refresh();
@@ -344,7 +356,7 @@ export function useTracker() {
     };
   }, [refresh]);
 
-  function toggle(kind: keyof Marks, key: string) {
+  function toggle(kind: keyof Marks, key: string, label?: string) {
     const on = !marks[kind].some((k) => k === key);
     const op = { kind, key, on };
     const updated = applyOp(marks, op);
@@ -359,6 +371,8 @@ export function useTracker() {
     notify(
       !stored && sync === "local"
         ? "本次会话生效，浏览器未允许本地存储"
+        : kind === "watch"
+          ? (on ? "已关注 " : "已取消关注 ") + (label || "该项目")
         : kind === "follow"
           ? on
             ? "已关注，可在「我的关注」查看更新"

@@ -1,4 +1,5 @@
 "use client";
+import { SourceReport } from "./source-report";
 
 import { useState, useEffect, useRef } from "react";
 import {
@@ -824,7 +825,7 @@ export default function Home() {
               </button>
               <p>
                 <CircleCheck />
-                关注与收藏
+                关注、星标与收藏
                 {t.sync === "synced"
                   ? "已同步到当前账号"
                   : t.sync === "local"
@@ -845,6 +846,7 @@ export default function Home() {
                   刷新
                 </button>
               </div>
+              <SourceReport refreshing={refreshing} />
               {sourceIds.map((id) => {
                 const source = sources[id],
                   s = status.find((x) => x.source === id);

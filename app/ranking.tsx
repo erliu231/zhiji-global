@@ -92,10 +92,10 @@ export function Starred({
   return (
     <button
       type="button"
-      aria-label={(on ? "取消本机关注" : "本机关注") + name}
+      aria-label={(on ? "取消星标关注" : "星标关注") + name}
       className="v-star"
       aria-pressed={on}
-      title={on ? "取消本机关注" : "关注到本机"}
+      title={on ? "取消星标关注" : "添加星标"}
       onClick={() => r.toggle(id, name)}
     >
       <Star fill={on ? "currentColor" : "none"} />
@@ -550,8 +550,8 @@ export function Ranking({ r, query }: { r: Ranks; query: string }) {
           )}
           <p className="v-foot">
             {past
-              ? "按本机同一榜单、地区及测试组合的记录比较。破折号表示缺少对应记录。"
-              : "暂无对照 · 本机还没有" +
+              ? "同榜单、同地区、同题组的历史排名可比较。横线表示没有可比记录。"
+              : "暂无对照 · 还没有" +
                 (days === 1 ? "昨日" : days + " 天前") +
                 "的同榜记录。"}{" "}
             点击名称查看详情。

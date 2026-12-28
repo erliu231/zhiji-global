@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { isWatchId } from "@/lib/watch";
 import { brands } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
     .all<{ kind: string; item: string }>();
   return json({
     follow: results.filter((r) => r.kind === "follow").map((r) => r.item),
+    watch: results.filter((r) => r.kind === "watch").map((r) => r.item),
     save: results.filter((r) => r.kind === "save").map((r) => r.item),
   });
 }
@@ -41,6 +43,7 @@ export async function POST(request: Request) {
     typeof op.key !== "string" ||
     !(
       (op.kind === "follow" && brands.some((b) => b === op.key)) ||
+      (op.kind === "watch" && isWatchId(op.key)) ||
       (op.kind === "save" &&
         /^[a-z]+-20\d\d-\d\d-\d\d-[a-z0-9-]{1,90}$/.test(op.key))
     )
