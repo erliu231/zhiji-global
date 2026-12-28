@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { editions } from "../lib/editions.ts";
-import { parseSource, through } from "../lib/collect.ts";
+import { collect, failureReason, parseSource, through } from "../lib/collect.ts";
 import { newReleases, mergeEntries } from "../lib/reminders.ts";
 import { existingReleases } from "../lib/baseline.ts";
 import { brands, sources, beijingDay, sourceIds } from "../lib/catalog.ts";
@@ -226,7 +226,9 @@ test("each entry has a Chinese reading, automated entries preserve the original"
   });
   assert.equal(revised.insight.mode, "brief");
   assert.equal(revised.insight.original, auto.insight.original);
-  assert.equal(revised.title, "支持工具调用");
+  assert.equal(revised.title, "可以使用外部工具");
+  assert.equal(revised.summary, "可以新增工具。");
+  assert.equal(revised.insight.impact, "可先测试。");
 });
 test("morning report uses publication dates with no padding on quiet days", () => {
   assert.equal(shiftDay("2027-01-01", -1), "2026-12-31");
@@ -290,4 +292,100 @@ test("morning notifications use Beijing hours and never send stale or duplicate 
   assert.equal(morningNotice(now + 4 * 3600000, "", editions, []), null);
   assert.equal(morningNotice(now, note.day, editions, []), null);
   assert.equal(morningNotice(now, "", [], []), null);
+});
+
+test("published morning issue and notifications ignore extra candidates, even for filtered alerts", () => {
+  const date = "2026-12-25";
+  const entries = editions.slice(0, 9).map((e, i) => ({
+    ...e, date, id: "item-" + i, brand: i < 7 ? "codex" : "openclaw",
+    title: "产品更新", summary: "修复问题", kind: i < 7 ? "版本更新" : "模型发布",
+    note: "", version: "v1.0",
+  }));
+  const items = entries.slice(0, 7).map(({ id }) => ({
+    id, title: "已核实版本", summary: "版本优化", impact: "正常使用",
+  }));
+  const issue = { date, lead: "昨日早报导读", items };
+  const report = reportFor(entries, date, [issue]);
+  assert.equal(report.list.length, 7);
+  assert.equal(report.count, 1);
+  assert.equal(report.major.length, 0);
+  assert.equal(report.extra, 2);
+  assert.equal(report.missing, 0);
+  const now = Date.parse("2026-12-26T00:01:00Z");
+  assert.match(morningNotice(now, "", entries, [issue]).body, /7 条更新。昨日早报导读/);
+  assert.equal(morningNotice(now, "", entries, [issue], e => e.brand === "openclaw"), null);
+  assert.doesNotMatch(morningNotice(now, "", entries, [issue], e => e.id === "item-0").body, /昨日早报导读/);
+  const empty = { ...issue, items: [], lead: "本期未收录" };
+  assert.equal(reportFor(entries, date, [empty]).list.length, 0);
+  assert.equal(morningNotice(now, "", entries, [empty]), null);
+  assert.equal(reportFor(entries, date, []).list.length, 9);
+  assert.equal(reportFor(entries.slice(1), date, [issue]).missing, 1);
+  assert.equal(morningNotice(now, "", entries.slice(1), [issue]), null);
+  const restored = reportFor(entries.slice(7), date, [{ ...issue, records: entries }]);
+  assert.equal(restored.list.length, 7);
+  assert(restored.list.every(e => e.insight.mode === "brief"));
+  assert.equal(restored.extra, 2);
+  assert.equal(restored.missing, 0);
+});
+
+test("brief writer keeps operational notes and manually typed totals out of reader copy", () => {
+  const date = "2026-12-23";
+  const article = editions.find(e => e.date === date);
+  const item = { id: article.id, title: "更新了命令行", summary: "减少了重复操作。", impact: "可以按需启用。" };
+  const draft = { date, items: [item], lead: "新版支持批量处理文档。" };
+  const check = b => validateBrief(b, editions, "2026-12-24");
+  for (const copy of [
+    "部分来源刷新失败，以下仅收录已由官方原文复核的 7 条。",
+    "生成早报时，豆包 Seed 和 OpenClaw 未能刷新。",
+    "刷新没有成功。", "数据源暂时无法连接。", "部分信息源采集超时。",
+  ]) {
+    const stale = { ...draft, lead: draft.lead + copy };
+    assert.equal(check(stale), null);
+    for (const key of ["title", "summary", "impact"])
+      assert.equal(check({ ...draft, items: [{ ...item, [key]: copy }] }), null);
+    assert(!reportFor(editions, date, [stale]).lead.includes(copy));
+    const notification = morningNotice(Date.parse("2026-12-24T00:01Z"), "", editions, [stale]);
+    assert(!notification.body.includes(copy));
+  }
+  assert.equal(check({ ...draft, lead: "本期精选 3 款产品的 10 条动态。" }), null);
+  assert.equal(check({ ...draft, items: [{...item, format:"bogus"}] }), null);
+  assert(check({ ...draft, lead: "千问办公修复了连接器刷新失败的问题。" }));
+});
+
+test("reader follows editorial order and counts every version once", () => {
+  const date = "2026-12-23";
+  const selected = editions.filter(e => e.date === date).slice(0, 4).reverse();
+  const items = selected.map(({id}, i) => ({
+    id, title: "新功能上线", summary: "用户可直接使用。", impact: "可按需启用。",
+    ...(i === 3 ? {format:"version"} : {}),
+  }));
+  const issue = validateBrief({date, lead:"今日功能亮点。", items}, editions, "2026-12-24");
+  const report = reportFor(editions, date, [issue]);
+  assert.deepEqual(report.highlights, selected.slice(0, 3));
+  assert.deepEqual(report.versions, selected.slice(3));
+  assert.equal(report.highlights.length + report.versions.length, report.list.length);
+  assert.equal(report.extra, 6);
+});
+
+test("retry transient failures once without masking permanent or content errors", async (t) => {
+  const xml = fixtures.cc.replace("2027-01-03", "2020-01-03");
+  let calls = 0;
+  const mock = t.mock.method(globalThis, "fetch", async () =>
+    ++calls === 1 ? new Response("", { status: 503 }) : new Response(xml),
+  );
+  assert.equal((await collect("cc")).length, 1);
+  assert.equal(calls, 2);
+  for (const [status, reason, expected] of [
+    [429, "limited", 1], [403, "blocked", 1], [200, "format", 1],
+    [504, "timeout", 2], [0, "network", 2],
+  ]) {
+    calls = 0;
+    mock.mock.mockImplementation(async () => {
+      calls++;
+      if (!status) throw new TypeError("offline");
+      return new Response("unexpected", { status });
+    });
+    await assert.rejects(collect("cc"), err => failureReason(err) === reason);
+    assert.equal(calls, expected);
+  }
 });

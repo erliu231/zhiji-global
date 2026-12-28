@@ -1,4 +1,6 @@
 import { env } from "cloudflare:workers";
+import { identify, readBody } from "@/lib/member";
+import { isWatchId } from "@/lib/watch";
 import { brands } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -8,8 +10,11 @@ const json = (data: unknown, status = 200) =>
     headers: { "Cache-Control": "private, no-store" },
   });
 export async function GET(request: Request) {
-  const user = request.headers.get("oai-authenticated-user-id");
-  if (!user || !env.DB) return json({ local: true });
+  const member = await identify(request);
+  if (member && request.headers.get("x-zhiji-member") !== member.key)
+    return json({ error: "请刷新页面以确认当前账号" }, 409);
+  const user = member?.id;
+  if (!user || !env.DB) return json({ error:"需要有效邀请" },401);
   const { results } = await env.DB.prepare(
     "SELECT kind,item FROM marks WHERE user_id=?",
   )
@@ -17,12 +22,18 @@ export async function GET(request: Request) {
     .all<{ kind: string; item: string }>();
   return json({
     follow: results.filter((r) => r.kind === "follow").map((r) => r.item),
+    watch: results.filter((r) => r.kind === "watch").map((r) => r.item),
     save: results.filter((r) => r.kind === "save").map((r) => r.item),
   });
 }
 
 export async function POST(request: Request) {
-  const user = request.headers.get("oai-authenticated-user-id");
+  const raw = await readBody(request, 1500);
+  if (raw === null) return json({}, 413);
+  const member = await identify(request);
+  if (member && request.headers.get("x-zhiji-member") !== member.key)
+    return json({ error: "请刷新页面以确认当前账号" }, 409);
+  const user = member?.id;
   if (!user || !env.DB) return json({ local: true }, 401);
   if (
     !request.headers.get("content-type")?.startsWith("application/json") ||
@@ -30,17 +41,23 @@ export async function POST(request: Request) {
       request.headers.get("sec-fetch-site") !== "same-origin")
   )
     return json({}, 403);
-  const op = (await request.json().catch(() => null)) as {
+  let op: {
     kind: string;
     key: string;
     on: boolean;
   } | null;
+  try {
+    op = JSON.parse(raw);
+  } catch {
+    return json({}, 400);
+  }
   if (
     !op ||
     typeof op.on !== "boolean" ||
     typeof op.key !== "string" ||
     !(
       (op.kind === "follow" && brands.some((b) => b === op.key)) ||
+      (op.kind === "watch" && isWatchId(op.key)) ||
       (op.kind === "save" &&
         /^[a-z]+-20\d\d-\d\d-\d\d-[a-z0-9-]{1,90}$/.test(op.key))
     )

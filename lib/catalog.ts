@@ -2,7 +2,8 @@ export const models = {
   deepseek: {
     name: "DeepSeek",
     org: "深度求索",
-    about: "推理、编程与电脑操作",
+    about: "分析难题、写代码，也能协助操作电脑",
+    terms: "推理、编程与电脑操作",
     region: "国内",
     category: "通用模型",
     aliases: "",
@@ -11,7 +12,8 @@ export const models = {
   qwen: {
     name: "通义千问",
     org: "阿里云",
-    about: "多模态理解、长文本与工具调用",
+    about: "一起读长文、看图，还能借助外部工具做事",
+    terms: "多模态理解、长文本与工具调用",
     region: "国内",
     category: "通用模型",
     aliases: "",
@@ -20,7 +22,8 @@ export const models = {
   kimi: {
     name: "Kimi",
     org: "月之暗面",
-    about: "长程编程、研究与多智能体协作",
+    about: "查资料、写程序，把复杂任务分给多个助手",
+    terms: "长程编程、研究与多智能体协作",
     region: "国内",
     category: "通用模型",
     aliases: "",
@@ -29,7 +32,8 @@ export const models = {
   zhipu: {
     name: "智谱 GLM",
     org: "智谱 AI",
-    about: "视觉编程、复杂任务规划与执行",
+    about: "看着界面写代码，把复杂任务拆开逐步完成",
+    terms: "视觉编程、复杂任务规划与执行",
     region: "国内",
     category: "通用模型",
     aliases: "",
@@ -38,7 +42,8 @@ export const models = {
   doubao: {
     name: "豆包",
     org: "字节跳动",
-    about: "多模态交互、任务规划与自动化",
+    about: "结合文字和画面交流，按计划自动完成任务",
+    terms: "多模态交互、任务规划与自动化",
     region: "国内",
     category: "通用模型",
     aliases: "",
@@ -47,7 +52,8 @@ export const models = {
   minimax: {
     name: "MiniMax",
     org: "稀宇科技",
-    about: "长程编程、工具调用与多模态创作",
+    about: "处理大型编程项目，结合多种素材进行创作",
+    terms: "长程编程、工具调用与多模态创作",
     region: "国内",
     category: "通用模型",
     aliases: "",
@@ -56,7 +62,8 @@ export const models = {
   harness: {
     name: "DeepSeek Harness",
     org: "深度求索",
-    about: "本地工作区、智能体执行与电脑操作",
+    about: "在自己的电脑上处理项目文件、执行电脑操作",
+    terms: "本地工作区、智能体执行与电脑操作",
     category: "编程开发",
     region: "国内",
     aliases: "DSH 深度求索",
@@ -65,7 +72,8 @@ export const models = {
   buddy: {
     name: "WorkBuddy",
     org: "腾讯",
-    about: "办公任务、资料库、远程控制与协作",
+    about: "整理办公资料，和同事协作，也能远程安排任务",
+    terms: "办公任务、资料库、远程控制与协作",
     category: "办公协作",
     region: "国内",
     aliases: "腾讯办公智能体",
@@ -74,7 +82,8 @@ export const models = {
   qoder: {
     name: "Qoder",
     org: "阿里巴巴",
-    about: "编程智能体、项目开发与 Qoder Bot",
+    about: "描述你要做的软件，让助手帮忙开发和改代码",
+    terms: "编程智能体、项目开发与 Qoder Bot",
     category: "编程开发",
     region: "国内",
     aliases: "Qoder CN",
@@ -83,7 +92,8 @@ export const models = {
   qwenwork: {
     name: "千问办公",
     org: "阿里巴巴",
-    about: "桌面和网页端工作流、电商经营与自动任务",
+    about: "在电脑和网页上安排重复的办公、店铺经营任务",
+    terms: "桌面和网页端工作流、电商经营与自动任务",
     category: "办公协作",
     region: "国内",
     aliases: "QwenWork Qwen Work",
@@ -92,7 +102,8 @@ export const models = {
   xiaodou: {
     name: "小豆",
     org: "字节跳动",
-    about: "豆包旗下个人助理，追踪国区 iOS 版本",
+    about: "豆包旗下的个人助手，这里追踪中国区 iPhone 版",
+    terms: "豆包旗下个人助理，追踪国区 iOS 版本",
     category: "个人助理",
     region: "国内",
     aliases: "豆包小豆 小豆助理",
@@ -101,7 +112,8 @@ export const models = {
   qwengo: {
     name: "千问 Go!",
     org: "阿里巴巴",
-    about: "千问内的云端个人智能体，仅收明确提及 Go! 的记录",
+    about: "千问里能跨应用连续做事的助手，这里只收录 Go! 的更新",
+    terms: "千问内的云端个人智能体，仅收明确提及 Go! 的记录",
     category: "个人助理",
     region: "国内",
     aliases: "Qwen Go 千问Go",
@@ -110,7 +122,8 @@ export const models = {
   codex: {
     name: "Codex",
     org: "OpenAI",
-    about: "桌面应用、命令行和云端编程任务",
+    about: "在电脑上或远程写程序、改代码、检查项目",
+    terms: "桌面应用、命令行和云端编程任务",
     category: "编程开发",
     region: "海外",
     aliases: "GPT Codex CLI",
@@ -119,7 +132,8 @@ export const models = {
   claudecode: {
     name: "Claude Code",
     org: "Anthropic",
-    about: "终端编程、代码审查与开发工具集成",
+    about: "在电脑的命令窗口里写程序、检查代码、连接开发工具",
+    terms: "终端编程、代码审查与开发工具集成",
     category: "编程开发",
     region: "海外",
     aliases: "ClaudeCode",
@@ -128,7 +142,8 @@ export const models = {
   claudedesktop: {
     name: "Claude Desktop",
     org: "Anthropic",
-    about: "桌面应用、文件处理与跨应用协作",
+    about: "在电脑上处理文件，和其他应用配合工作",
+    terms: "桌面应用、文件处理与跨应用协作",
     category: "办公协作",
     region: "海外",
     aliases: "Claude Cowork Claude 桌面版",
@@ -137,7 +152,8 @@ export const models = {
   antigravity: {
     name: "Antigravity",
     org: "Google",
-    about: "多智能体开发、远程任务与 IDE",
+    about: "让多个 AI 分工写程序，也能远程安排开发任务",
+    terms: "多智能体开发、远程任务与 IDE",
     category: "编程开发",
     region: "海外",
     aliases: "Google Antigravity 谷歌反重力",
@@ -146,7 +162,8 @@ export const models = {
   zed: {
     name: "Zed",
     org: "Zed Industries",
-    about: "智能代码编辑器与项目级智能体",
+    about: "在写代码的同时，让 AI 了解整个项目并协助修改",
+    terms: "智能代码编辑器与项目级智能体",
     category: "编程开发",
     region: "海外",
     aliases: "Zed Editor",
@@ -155,7 +172,8 @@ export const models = {
   openclaw: {
     name: "OpenClaw",
     org: "OpenClaw 社区",
-    about: "开源个人智能体与跨设备任务",
+    about: "可以自行搭建的个人助手，能跨设备接着做事",
+    terms: "开源个人智能体与跨设备任务",
     category: "个人助理",
     region: "海外",
     aliases: "小龙虾 龙虾",
@@ -164,7 +182,8 @@ export const models = {
   chatgpt: {
     name: "ChatGPT / GPT",
     org: "OpenAI",
-    about: "对话、网页工具与 GPT 模型 API",
+    about: "聊天、使用网页工具，也能把模型接进自己的应用",
+    terms: "对话、网页工具与 GPT 模型 API",
     category: "通用模型",
     region: "海外",
     aliases: "ChatGPT GPT",
@@ -173,7 +192,8 @@ export const models = {
   gemini: {
     name: "Gemini",
     org: "Google",
-    about: "多模态理解、实时交互和模型 API",
+    about: "结合图片和文字交流、实时对话，也供开发者使用",
+    terms: "多模态理解、实时交互和模型 API",
     category: "通用模型",
     region: "海外",
     aliases: "谷歌 双子座",
@@ -182,7 +202,8 @@ export const models = {
   dots: {
     name: "ChatGPT dots",
     org: "OpenAI",
-    about: "个人助理、会议记录与任务跟进",
+    about: "记会议内容，跟进会后要做的事",
+    terms: "个人助理、会议记录与任务跟进",
     category: "个人助理",
     region: "海外",
     aliases: "GPT dot dots",
@@ -191,7 +212,8 @@ export const models = {
   muse: {
     name: "Meta Muse",
     org: "Meta",
-    about: "个人智能体与创作工具，追踪美区 iOS 版本",
+    about: "协助个人创作，这里追踪美国区 iPhone 版",
+    terms: "个人智能体与创作工具，追踪美区 iOS 版本",
     category: "个人助理",
     region: "海外",
     aliases: "Muse from Meta",
@@ -200,7 +222,8 @@ export const models = {
   grok: {
     name: "Grok",
     org: "xAI",
-    about: "网页版智能助手与模型迭代",
+    about: "在网页上提问和处理资料，这里追踪助手和模型的变化",
+    terms: "网页版智能助手与模型迭代",
     category: "通用模型",
     region: "海外",
     aliases: "Grok Web",
@@ -209,7 +232,8 @@ export const models = {
   grokbot: {
     name: "Grok Bot",
     org: "xAI",
-    about: "个人机器人、应用连接与协作任务",
+    about: "把个人助手连到其他应用里，和同伴分工办事",
+    terms: "个人机器人、应用连接与协作任务",
     category: "个人助理",
     region: "海外",
     aliases: "Grok bots Grok dots",
@@ -416,7 +440,23 @@ export type Entry = {
   insight?: import("./insight.ts").Interpretation;
   tags: string[];
 };
-export type Status = { source: Source; ok: boolean; checked: number };
+export const failureLabels = {
+  timeout: "请求超时",
+  limited: "请求过于频繁",
+  blocked: "来源限制访问",
+  upstream: "来源服务异常",
+  format: "未能识别页面内容",
+  size: "页面过大",
+  network: "连接中断",
+  group: "未能连接同步服务",
+} as const;
+export type FailureReason = keyof typeof failureLabels;
+export type Status = {
+  source: Source;
+  ok: boolean;
+  checked: number;
+  reason?: FailureReason;
+};
 export type Feed = { items: Entry[]; status: Status[] };
 export function beijingDay(now = Date.now()) {
   return new Date(now + 28800000).toISOString().slice(0, 10);

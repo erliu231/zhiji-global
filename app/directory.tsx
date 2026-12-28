@@ -1,6 +1,16 @@
 "use client";
-import { useState } from "react";
-import { ArrowUpRight, ChevronRight, Search, Box, Radio } from "lucide-react";
+import { accountHeaders } from "./account";
+import type { Rating } from "@/lib/community";
+import { useState, useEffect } from "react";
+import {
+  ArrowUpRight,
+  ChevronRight,
+  Search,
+  Box,
+  Radio,
+  Star,
+} from "lucide-react";
+import { tagText } from "@/lib/plain";
 import { products } from "@/lib/products";
 import { models, brands, type Brand } from "@/lib/catalog";
 import { type Row, keys, boards, finite } from "@/lib/rank";
@@ -28,7 +38,7 @@ const label = (item: (typeof all)[number]) =>
     : item.repo
       ? "版本追踪"
       : item.maker
-        ? "模型索引"
+        ? "模型列表"
         : item.name === "Sora"
           ? "已停用"
           : "官网入口";
@@ -57,12 +67,12 @@ function ModelGrid({
             </button>
             <Starred id={x.id} name={x.name} r={r} />
           </div>
-          <p>{x.info || x.tags || x.date || "模型版本"}</p>
+          <p>{x.info || tagText(x.tags) || x.date || "模型版本"}</p>
           <button className="v-open" onClick={() => show(x)}>
             {keys
               .filter((k) => finite(x.score[k]))
               .map((k) => boards[k][0])
-              .join(" · ") || "查看参数及来源"}
+              .join(" · ") || "查看能做什么及资料来源"}
             <ChevronRight />
           </button>
         </div>
@@ -75,6 +85,7 @@ export function Directory({
   r,
   t,
   pick,
+  review,
   followOnly = false,
   versions,
 }: {
@@ -82,9 +93,24 @@ export function Directory({
   r: Ranks;
   t: T;
   pick: (b: Brand) => void;
+  review: (id: string) => void;
   followOnly?: boolean;
   versions?: () => void;
 }) {
+  const [ratings, setRatings] = useState<Rating[]>([]);
+  useEffect(() => {
+    const c = new AbortController();
+    void fetch("/api/community?ratings=1", {
+      headers: accountHeaders(),
+      signal: c.signal,
+      cache: "no-store",
+    })
+      .then(async (r) => {
+        if (r.ok) setRatings(await r.json());
+      })
+      .catch(() => {});
+    return () => c.abort();
+  }, []);
   const [area, setArea] = useState(""),
     [kind, setKind] = useState(""),
     [status, setStatus] = useState(""),
@@ -109,6 +135,7 @@ export function Directory({
         [
           x.name,
           x.about,
+          x.terms,
           x.aliases,
           x.maker,
           x.category,
@@ -122,7 +149,10 @@ export function Directory({
       (x) =>
         (!area || x.area === area) &&
         (!maker || x.maker === maker) &&
-        matches([x.name, x.org, x.id, x.tags].join(" "), query),
+        matches(
+          [x.name, x.org, x.id, x.tags, tagText(x.tags)].join(" "),
+          query,
+        ),
     )
     .sort(byRelease);
   const count = modelView ? versionsList.length : filtered.length;
@@ -146,9 +176,9 @@ export function Directory({
     <div className={followOnly ? "v-atlas v-follow" : "wrap v-atlas"}>
       {followOnly ? (
         <>
-          <h2>本机关注</h2>
+          <h2>我的星标</h2>
           <p className="v-note">
-            新增产品、模型与参排项仅保存在当前浏览器。下方为原有关注动态。
+            星标会和关注、收藏一起保存。可以在设置里查看同步状态。
           </p>
           <ModelGrid rows={saved} r={r} show={show} />
         </>
@@ -179,7 +209,7 @@ export function Directory({
             </button>
             <button onClick={() => clear(true)} aria-pressed={modelView}>
               <Search />
-              模型索引
+              模型列表
             </button>
             <button onClick={versions}>
               <Radio />
@@ -214,7 +244,7 @@ export function Directory({
                   {[
                     "更新动态",
                     "版本追踪",
-                    "模型索引",
+                    "模型列表",
                     "官网入口",
                     "已停用",
                   ].map((c) => (
@@ -243,12 +273,12 @@ export function Directory({
           </div>
           <p className="v-note">
             {modelView
-              ? "按 modelgrep 标注的发布日期排列，未收录测评分数的版本仍可查看参数。"
-              : "更新动态提供中文解读，版本追踪展示最近五条 GitHub 发布，官网入口仅提供访问链接。星标关注保存在本机。"}{" "}
+              ? "按 modelgrep 记录的发布日期排列。点模型名称可以看它能做什么、能读多少资料和使用费用。"
+              : "点「更新动态」看变化和用法。「版本追踪」列出最近五次发布，「官网入口」可直接访问产品网站。点星标后可在「我的关注」里找到它。"}{" "}
             {checking
               ? "正在检查更新…"
               : (modelView ? r.data.model?.fallback : stale.size > 0)
-                ? "部分数据沿用上次快照。"
+                ? "部分内容显示上次保存的记录。"
                 : ""}
           </p>
         </>
@@ -266,6 +296,7 @@ export function Directory({
               ? rows.filter((v) => v.maker === x.maker).sort(byRelease)
               : [];
             const brand = x.brand;
+            const rating = ratings.find((item) => item.product === x.id);
             return (
               <div className="v-card panel" key={x.id}>
                 <div className="v-run">
@@ -283,6 +314,19 @@ export function Directory({
                   )}
                 </div>
                 <p>{x.about}</p>
+                <button
+                  className="c-review-link"
+                  aria-label={"查看" + x.name + "的社区评价"}
+                  onClick={() => review(x.id)}
+                >
+                  <Star fill={rating ? "currentColor" : "none"} />
+                  {rating
+                    ? rating.average.toFixed(1) +
+                      " · " +
+                      rating.count +
+                      " 条评价"
+                    : "查看与撰写评价"}
+                </button>
                 {brand ? (
                   <button className="v-open" onClick={() => pick(brand)}>
                     <span>更新动态 · {latest?.title || "查看记录"}</span>
@@ -291,7 +335,7 @@ export function Directory({
                 ) : log.length ? (
                   <details>
                     <summary>
-                      {stale.has(x.id) ? "历史快照" : "版本追踪"} · {log[0].tag}
+                      {stale.has(x.id) ? "上次记录" : "版本追踪"} · {log[0].tag}
                     </summary>
                     {log.map((l) => (
                       <a

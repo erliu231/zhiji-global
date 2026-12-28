@@ -7,6 +7,7 @@ import {
   type Source,
   type Entry,
   type Kind,
+  type FailureReason,
 } from "./catalog.ts";
 
 // The curated edition covers publication dates up to this point, inclusive.
@@ -236,12 +237,33 @@ export function parseSource(
   return newest(items);
 }
 
-export async function collect(id: Source) {
+function upstreamFailure(code: number): FailureReason {
+  if (code === 408 || code === 504) return "timeout";
+  if (code === 429) return "limited";
+  if (code === 401 || code === 403) return "blocked";
+  return "upstream";
+}
+
+class FeedError extends Error {
+  readonly reason: FailureReason;
+  readonly retry: boolean;
+  constructor(reason: FailureReason, retry = false) {
+    super(reason);
+    this.reason = reason;
+    this.retry = retry;
+  }
+}
+
+export function failureReason(error: unknown): FailureReason {
+  return error instanceof FeedError ? error.reason : "network";
+}
+
+async function readSource(id: Source, limit: number) {
   const url =
     requestURLs[id] ??
     sources[id].url + (id === "glm" || id === "mini" ? ".md" : "");
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 14000);
+  const timeout = setTimeout(() => controller.abort(), limit);
   try {
     const response = await fetch(url, {
       signal: controller.signal,
@@ -250,8 +272,14 @@ export async function collect(id: Source) {
         "Accept-Language": "zh-CN,zh;q=0.9",
       },
     });
-    if (!response.ok || !response.body)
-      throw new Error("upstream " + response.status);
+    if (!response.ok || !response.body) {
+      void response.body?.cancel().catch(() => {});
+      throw new FeedError(
+        upstreamFailure(response.status),
+        (response.status === 408 || response.status >= 500) &&
+          !response.headers.has("Retry-After"),
+      );
+    }
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let html = "",
@@ -262,7 +290,7 @@ export async function collect(id: Source) {
       bytes += value.byteLength;
       if (bytes > 5_000_000) {
         await reader.cancel();
-        throw new Error("response too big");
+        throw new FeedError("size");
       }
       html += decoder.decode(value, { stream: true });
       // The combined RSS includes years of release notes. Stop after complete recent items.
@@ -273,15 +301,34 @@ export async function collect(id: Source) {
       }
     }
     const items = parseSource(id, html + decoder.decode());
-    if (
-      !items.length &&
-      id === "qwengo" &&
-      JSON.parse(html).results?.[0]?.trackId === 6466733523
-    )
-      return [];
-    if (!items.length) throw new Error("unrecognized source");
+    if (!items.length && id === "qwengo") {
+      try {
+        if (JSON.parse(html).results?.[0]?.trackId === 6466733523) return [];
+      } catch {
+        throw new FeedError("format");
+      }
+    }
+    if (!items.length) throw new FeedError("format");
     return items;
+  } catch (error) {
+    if (error instanceof FeedError) throw error;
+    if (controller.signal.aborted) throw new FeedError("timeout", true);
+    throw new FeedError("network", true);
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+// Keep both attempts within the client's 20.5 s group request budget.
+export async function collect(id: Source) {
+  const deadline = Date.now() + 17_000;
+  try {
+    return await readSource(id, 12_000);
+  } catch (error) {
+    if (!(error instanceof FeedError) || !error.retry) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const remaining = deadline - Date.now();
+    if (remaining < 1000) throw error;
+    return readSource(id, Math.min(12_000, remaining));
   }
 }

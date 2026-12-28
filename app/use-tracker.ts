@@ -1,4 +1,6 @@
 "use client";
+import { oldStars } from "@/lib/watch";
+import { accountHeaders, storageKey } from "./account";
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
@@ -23,26 +25,31 @@ import {
   type Brief,
 } from "@/lib/insight";
 import { editions } from "@/lib/editions";
+import { groupUpdates } from "@/lib/readable";
+import { kindLabel } from "@/lib/plain";
 
 function read<T>(name: string, initial: T): T {
   try {
-    return JSON.parse(localStorage.getItem("zj:" + name) || "null") ?? initial;
+    return (
+      JSON.parse(localStorage.getItem(storageKey("zj:", name)) || "null") ??
+      initial
+    );
   } catch {
     return initial;
   }
 }
 function store(name: string, value: unknown) {
   try {
-    localStorage.setItem("zj:" + name, JSON.stringify(value));
+    localStorage.setItem(storageKey("zj:", name), JSON.stringify(value));
     return true;
   } catch {
     return false;
   }
 }
 const blank: Feed = { items: [], status: [] };
-type Marks = { follow: Brand[]; save: string[] };
+type Marks = { follow: Brand[]; save: string[]; watch: string[] };
 type Operation = { kind: keyof Marks; key: string; on: boolean };
-const emptyMarks: Marks = { follow: [], save: [] };
+const emptyMarks: Marks = { follow: [], save: [], watch: [] };
 function applyOp(m: Marks, op: Operation): Marks {
   const list = m[op.kind].filter((k) => k !== op.key);
   return { ...m, [op.kind]: op.on ? [op.key, ...list] : list };
@@ -125,6 +132,7 @@ export function useTracker() {
     try {
       do {
         const r = await fetch("/api/marks", {
+          headers: accountHeaders(),
           cache: "no-store",
           signal: AbortSignal.timeout(9000),
         });
@@ -134,13 +142,16 @@ export function useTracker() {
           setSync("local");
           return;
         }
-        if (!Array.isArray(m.follow) || !Array.isArray(m.save)) throw Error();
+        if (!Array.isArray(m.follow) || !Array.isArray(m.save) || !Array.isArray(m.watch)) throw Error();
         let updated: Marks = m;
         while (pending.current.length) {
           const op = pending.current[0];
           const write = await fetch("/api/marks", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              ...accountHeaders(),
+              "Content-Type": "application/json",
+            },
             body: JSON.stringify(op),
             signal: AbortSignal.timeout(9000),
           });
@@ -171,6 +182,7 @@ export function useTracker() {
       try {
         const saved = read<Brief[]>("briefs", []);
         const latestBriefs = fetch("/api/digest", {
+          headers: accountHeaders(),
           cache: "no-store",
           signal: AbortSignal.timeout(6500),
         })
@@ -190,7 +202,11 @@ export function useTracker() {
             try {
               const r = await fetch(
                 "/api/feed?group=" + index + (manual ? "&refresh=1" : ""),
-                { cache: "no-store", signal: AbortSignal.timeout(20500) },
+                {
+                  headers: accountHeaders(),
+                  cache: "no-store",
+                  signal: AbortSignal.timeout(20500),
+                },
               );
               if (!r.ok) throw Error();
               const data = (await r.json()) as Feed;
@@ -203,6 +219,7 @@ export function useTracker() {
                 status: ids.map((source) => ({
                   source,
                   ok: false,
+                  reason: "group" as const,
                   checked:
                     cached.status.find((s) => s.source === source)?.checked ||
                     0,
@@ -240,11 +257,14 @@ export function useTracker() {
         ).map((e) => interpret(e, explanations.get(e.id)));
         if (alerts.length) {
           const major = alerts.filter((e) => priorityReason(e)).length;
-          const first = alerts[0];
+          const rows = groupUpdates(alerts);
+          const lead =
+            rows.find((row) => !row.entry.insight?.versionOnly) ?? rows[0];
+          const first = lead.entry;
           const message =
             (major ? "重要更新 · " : "") +
-            first.title +
-            (alerts.length > 1 ? " 等 " + alerts.length + " 条" : "");
+            lead.title +
+            (rows.length > 1 ? " 等 " + rows.length + " 条" : "");
           notify(message);
           if (
             read("system", false) &&
@@ -265,12 +285,10 @@ export function useTracker() {
                         (first.title.includes(priorityReason(first))
                           ? ""
                           : " · " + priorityReason(first)) +
-                        (alerts.length > 1
-                          ? "，共 " + alerts.length + " 条"
-                          : "")
+                        (rows.length > 1 ? "，共 " + rows.length + " 条" : "")
                       : message,
                     icon: "/app-192.png",
-                    tag: "zhiji-" + alerts[0].id,
+                    tag: "zhiji-" + first.id,
                     data: { open: "news" },
                   },
                 ),
@@ -292,6 +310,7 @@ export function useTracker() {
           status: sourceIds.map((source) => ({
             source,
             ok: false,
+            reason: "group" as const,
             checked: old.status.find((s) => s.source === source)?.checked || 0,
           })),
         }));
@@ -318,8 +337,19 @@ export function useTracker() {
         Notification.permission === "granted" &&
         read("system", false),
     );
-    setMarks(read("marks", emptyMarks));
-    pending.current = read<Operation[]>("queue", []);
+    const local = { ...emptyMarks, ...read<Marks>("marks", emptyMarks) };
+    const queue = read<Operation[]>("queue", []);
+    try {
+      const legacyKey = storageKey("zj3:", "watched");
+      const stars = oldStars(JSON.parse(localStorage.getItem(legacyKey) || "null"), queue);
+      if (stars.length) {
+        local.watch = [...new Set([...local.watch, ...stars])];
+        queue.push(...stars.map(key => ({ kind: "watch" as const, key, on: true })));
+      }
+      if (store("queue", queue) && store("marks", local)) localStorage.removeItem(legacyKey);
+    } catch { /* Keep in-memory preferences when local storage is disabled. */ }
+    pending.current = queue;
+    setMarks(local);
     setFeed(read("cache", blank));
     setReadIds(read("read", []));
     void refresh();
@@ -344,7 +374,7 @@ export function useTracker() {
     };
   }, [refresh]);
 
-  function toggle(kind: keyof Marks, key: string) {
+  function toggle(kind: keyof Marks, key: string, label?: string) {
     const on = !marks[kind].some((k) => k === key);
     const op = { kind, key, on };
     const updated = applyOp(marks, op);
@@ -359,6 +389,8 @@ export function useTracker() {
     notify(
       !stored && sync === "local"
         ? "本次会话生效，浏览器未允许本地存储"
+        : kind === "watch"
+          ? (on ? "已关注 " : "已取消关注 ") + (label || "该项目")
         : kind === "follow"
           ? on
             ? "已关注，可在「我的关注」查看更新"
@@ -383,13 +415,13 @@ export function useTracker() {
     );
   }, [feed.items, briefs]);
   useEffect(() => {
-    const records = entries.slice(0, 100);
+    const records = groupUpdates(entries).slice(0, 100);
     store(
       "offline",
-      records.map(({ date, title, kind, summary, insight }) => ({
+      records.map(({ entry: { date, kind, insight }, title, summary }) => ({
         date,
         title,
-        kind,
+        kind: kindLabel(kind),
         summary,
         note: insight?.impact,
       })),
@@ -413,16 +445,16 @@ export function useTracker() {
         read("scope", "all" as Scope) === "off"
       )
         return;
-      const selected = entries.filter(
-        (e) =>
-          (scope !== "following" || marks.follow.includes(e.brand)) &&
-          (!majorOnly || !!priorityReason(e)),
-      );
       const note = morningNotice(
         Date.now(),
         read("lastBrief", ""),
-        selected,
-        scope === "all" && !majorOnly ? briefs : [],
+        entries,
+        briefs,
+        scope === "all" && !majorOnly
+          ? undefined
+          : (e) =>
+              (scope !== "following" || marks.follow.includes(e.brand)) &&
+              (!majorOnly || !!priorityReason(e)),
       );
       if (!note) return;
       const reg = await navigator.serviceWorker.getRegistration();

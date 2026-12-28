@@ -24,6 +24,7 @@ import {
   type Row,
   type Packet,
   boards,
+  guide,
   keys,
   fmt,
   finite,
@@ -37,6 +38,7 @@ import {
   boardId,
 } from "@/lib/rank";
 import { Modal } from "./widgets";
+import { tagText } from "@/lib/plain";
 import type { Ranks } from "./use-ranks";
 const icons = [Trophy, BrainCircuit, CodeXml, Bot, Zap, Wallet, Layers3];
 const time = (n: number) =>
@@ -92,10 +94,10 @@ export function Starred({
   return (
     <button
       type="button"
-      aria-label={(on ? "取消本机关注" : "本机关注") + name}
+      aria-label={(on ? "取消星标关注" : "星标关注") + name}
       className="v-star"
       aria-pressed={on}
-      title={on ? "取消本机关注" : "关注到本机"}
+      title={on ? "取消星标关注" : "添加星标"}
       onClick={() => r.toggle(id, name)}
     >
       <Star fill={on ? "currentColor" : "none"} />
@@ -139,19 +141,52 @@ export function Reload({
     </button>
   );
 }
+const levels: Record<string, string> = {
+  none: "关闭",
+  low: "低",
+  medium: "中",
+  high: "高",
+  xhigh: "很高",
+  max: "最高",
+};
+function organization(x: Row) {
+  if (x.score.agent == null) return x.org;
+  return x.org.replace(
+    / · (none|low|medium|high|xhigh|max)$/,
+    (_, level: string) => " · 思考深度" + levels[level],
+  );
+}
 function Specs({ x }: { x: Row }) {
   const max = Math.max(...(x.series || []), 1);
   return (
     <div className="v-specs">
-      {x.tags && <p>{x.tags}</p>}
-      {x.info && <p>{x.info}</p>}
-      {x.hardware && <p>训练硬件 · {x.hardware}</p>}
-      {x.suite && <p>编程测试 · {x.suite}</p>}
-      {x.context && <p>上下文 · {x.context.toLocaleString("en-US")} tokens</p>}
+      {x.tags && <p>可以做什么 · {tagText(x.tags)}</p>}
+      {x.info && (
+        <p>
+          {x.info
+            .replace("最近首字", "最近一次等到开始回答用了")
+            .replace("95% 置信区间 ±", "估计误差范围（95% 置信水平）±")
+            .replace("训练量含估算 · 可信度", "训练计算量含估算 · 数据可信度")}
+        </p>
+      )}
+      {x.hardware && <p>训练时使用的设备 · {x.hardware}</p>}
+      {x.suite && <p>编程测试题组 · {x.suite}</p>}
+      {x.context && (
+        <p>
+          一次能参考的内容上限约为 {x.context.toLocaleString("zh-CN")}{" "}
+          个片段，包含对话和资料。
+        </p>
+      )}
       {x.input != null && (
         <p>
-          每百万 Token · 输入 ${x.input} / 输出 ${x.output}
+          每百万个片段，发给 AI 的内容收费 {x.input} 美元
+          {x.output != null && "，AI 生成的内容收费 " + x.output + " 美元"}。
         </p>
+      )}
+      {(x.context || x.input != null) && (
+        <small>
+          片段也叫 Token。每个片段的字数不固定，不能按字数直接换算。
+        </small>
       )}
       {x.date && <p>来源所列日期 · {x.date}</p>}
       {x.time && <p>最近测速 · {time(x.time)}</p>}
@@ -161,12 +196,12 @@ function Specs({ x }: { x: Row }) {
             {x.series.map((s, i) => (
               <i
                 key={i}
-                title={s < 0 ? "缺少数据" : s + " tok/s"}
+                title={s < 0 ? "缺少数据" : "每秒生成 " + s + " 个文字片段"}
                 style={{ height: Math.max(0, (s / max) * 100) + "%" }}
               />
             ))}
           </div>
-          <small>近 24 小时平均输出速度变化</small>
+          <small>过去 24 小时写出回答的速度变化</small>
         </>
       )}
       <a href={x.url} target="_blank" rel="noopener noreferrer">
@@ -220,7 +255,7 @@ export function Details({
             </div>
             <h3>{x.name}</h3>
             <p>
-              {x.org} · {x.area}
+              {organization(x)} · {x.area}
             </p>
           </div>
         ))}
@@ -240,7 +275,7 @@ export function Details({
                 <b key={x.id}>
                   {b === "code" &&
                   new Set(list.map((y) => y.suite)).size > 1 ? (
-                    "测试组合不同"
+                    "题组不同，无法比较"
                   ) : (
                     <Value x={x} b={b} />
                   )}
@@ -255,7 +290,7 @@ export function Details({
       </div>
       {table.includes("compute") && (
         <p className="v-note">
-          计算量包含估算值，不能据此推断当前服务速度或设备数量。
+          训练计算量包含估算值。想了解哪一个回答更快，请查看回答速度榜。
         </p>
       )}
     </Modal>
@@ -317,7 +352,7 @@ export function RankTeaser({ r, open }: { r: Ranks; open: () => void }) {
       <span>
         {best.length
           ? best.map((x) => x.name).join("　·　")
-          : "比较综合能力、推理速度与训练计算量"}
+          : "看看谁更擅长解题、写程序，谁回答得更快"}
       </span>
       <ArrowUpRight />
     </button>
@@ -342,7 +377,10 @@ export function Ranking({ r, query }: { r: Ranks; query: string }) {
       : sets[0] || "";
   const list = rankedRows(rows, b, area, suite);
   const visible = list.filter((x) =>
-    matches(x.name + " " + x.org + " " + x.id, query),
+    matches(
+      [x.name, x.org, organization(x), x.id, x.tags, tagText(x.tags)].join(" "),
+      query,
+    ),
   );
   const selected = pick.flatMap((id) => list.find((x) => x.id === id) || []);
   const past = packet
@@ -361,7 +399,7 @@ export function Ranking({ r, query }: { r: Ranks; query: string }) {
     );
   }
   const stamp = packet
-    ? (packet.fallback ? "历史快照" : "最近核对") +
+    ? (packet.fallback ? "上次记录" : "最近核对") +
       " · " +
       time(packet.fallback ? packet.at : packet.checked)
     : r.failure
@@ -405,6 +443,10 @@ export function Ranking({ r, query }: { r: Ranks; query: string }) {
             </button>
           );
         })}
+      </div>
+      <div className="v-guide" aria-live="polite">
+        <strong>{guide[b][0]}</strong>
+        <span>{guide[b][1]}</span>
       </div>
       {r.notice && (
         <div className="v-msg">
@@ -454,14 +496,11 @@ export function Ranking({ r, query }: { r: Ranks; query: string }) {
               </select>
             </div>
           )}
-          {b === "compute" && (
-            <div className="v-sets">训练总量含估算，非实时 GPU 算力</div>
-          )}
           <div className="v-tr v-th">
             <span>排名</span>
             <span>
               {b === "agent"
-                ? "智能体 × 模型"
+                ? "助手和所用模型"
                 : b === "speed"
                   ? "模型 / 服务商"
                   : "模型 / 机构"}
@@ -490,9 +529,9 @@ export function Ranking({ r, query }: { r: Ranks; query: string }) {
                   <span>
                     <b>{x.name}</b>
                     <small>
-                      {x.org} · {x.area}
+                      {organization(x)} · {x.area}
                       {x.info && b === "compute"
-                        ? " · " + x.info.split("可信度").pop()
+                        ? " · 可信度" + x.info.split("可信度").pop()
                         : ""}
                     </small>
                   </span>
@@ -550,8 +589,8 @@ export function Ranking({ r, query }: { r: Ranks; query: string }) {
           )}
           <p className="v-foot">
             {past
-              ? "按本机同一榜单、地区及测试组合的记录比较。破折号表示缺少对应记录。"
-              : "暂无对照 · 本机还没有" +
+              ? "同榜单、同地区、同题组的历史排名可比较。横线表示没有可比记录。"
+              : "暂无对照 · 还没有" +
                 (days === 1 ? "昨日" : days + " 天前") +
                 "的同榜记录。"}{" "}
             点击名称查看详情。

@@ -1,0 +1,360 @@
+.beta-outer {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 36px 5%;
+  background:
+    radial-gradient(ellipse at 25% 20%, #e1edff, transparent 54%),
+    radial-gradient(ellipse at 85% 85%, #e7ebff, transparent 45%), #f6f8ff;
+}
+.beta-box {
+  width: min(100%, 996px);
+  position: relative;
+  display: grid;
+  grid-template-columns: 46% 54%;
+  border-radius: 28px;
+  background: white;
+  box-shadow:
+    0 20px 85px #22458d19,
+    0 3px 15px #2144850a;
+  overflow: hidden;
+  border: 1px solid #fff;
+}
+.beta-sky {
+  isolation: isolate;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 70% 35%, #7ba8ff 0%, transparent 58%),
+    linear-gradient(140deg, #1248da, #296df7 45%, #2949ca);
+  min-height: 548px;
+  color: white;
+  padding: 38px 40px 42px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.beta-sky:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#ffffff60 0.8px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(
+    180deg,
+    transparent 3%,
+    black 27%,
+    black 65%,
+    transparent 89%
+  );
+  z-index: -2;
+}
+.beta-globe {
+  width: 98%;
+  height: auto;
+  max-height: 65%;
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+}
+.beta-brand,
+.beta-tag,
+.beta-features,
+.beta-features span,
+.beta-note,
+.beta-record,
+.beta-admin,
+.beta-manage h3 {
+  display: flex;
+  align-items: center;
+}
+.beta-brand {
+  font-size: 1.5rem;
+  font-weight: 750;
+  gap: 10px;
+}
+.beta-brand img {
+  width: 40px;
+  height: 40px;
+  background: white;
+  border: 2px solid white;
+  border-radius: 13px;
+}
+.beta-brand span {
+  font-size: 0.87rem;
+  font-weight: 550;
+  background: #ffffff24;
+  border-radius: 7px;
+  padding: 2px 8px;
+}
+.beta-caption b {
+  font-size: 1.65rem;
+  letter-spacing: 0.03em;
+}
+.beta-caption p {
+  margin-top: 7px;
+  color: #e5eeff;
+  font-size: 1rem;
+}
+.beta-panel {
+  align-self: center;
+  padding: 45px clamp(32px, 4.5vw, 60px);
+}
+.beta-tag {
+  width: fit-content;
+  background: #edf3ff;
+  padding: 5px 12px;
+  color: #2155d1;
+  border-radius: 22px;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.beta-panel h1 {
+  font-size: clamp(1.6rem, 2.3vw, 2rem);
+  letter-spacing: 0.02em;
+  margin: 15px 0 10px;
+  line-height: 1.45;
+}
+.beta-panel p,
+.beta-manage p {
+  color: #53657e;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+.beta-panel form {
+  margin: 25px 0 0;
+}
+.beta-features {
+  margin-top: 22px;
+  gap: 21px;
+  flex-wrap: wrap;
+}
+.beta-features span {
+  color: #324b73;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.beta-features svg,
+.beta-note svg {
+  width: 18px;
+  color: #4675ee;
+}
+.beta-panel input,
+.beta-manage input {
+  font-size: 1rem;
+  padding: 12px 14px;
+  width: 100%;
+  min-width: 0;
+  color: #1c3157;
+  border: 1px solid #d9e1ed;
+  background: #f9fbff;
+  border-radius: 10px;
+}
+.beta-panel input {
+  margin-bottom: 14px;
+}
+.beta-join {
+  color: white;
+  background: #285ff5;
+  gap: 9px;
+  width: 100%;
+  box-shadow: 0 5px 12px #285ff52b;
+  border-radius: 12px;
+  height: 49px;
+  font-weight: 600;
+  font-size: 1.04rem;
+}
+.beta-join:hover {
+  background: #1348db;
+}
+.beta-join:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+.beta-panel p.beta-note {
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: #627490;
+  margin-top: 16px;
+}
+.beta-note svg {
+  margin-top: 3px;
+}
+.beta-admin {
+  padding-top: 21px;
+  margin-top: 28px;
+  border-top: 1px solid #e9eff8;
+  justify-content: space-between;
+  color: #718098;
+  font-size: 0.875rem;
+}
+.beta-admin a,
+.beta-switch {
+  color: var(--blue);
+  font-weight: 550;
+}
+.beta-switch {
+  margin-top: 10px;
+  font-size: 0.875rem;
+}
+.beta-warning {
+  background: #fff4ea;
+  padding: 10px 14px;
+  font-size: 0.92rem;
+  color: #934614;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+.beta-manage form {
+  display: grid;
+  grid-template-columns: 2fr 0.8fr 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+.beta-manage form label {
+  min-width: 0;
+  color: #4b5e7d;
+  font-size: 0.9rem;
+}
+.beta-manage input {
+  display: block;
+  padding: 8px 10px;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.beta-manage h3,
+.beta-record {
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+}
+.beta-out {
+  padding: 15px;
+  color: #224693;
+  background: #f0f5ff;
+  border: 1px solid #dde8ff;
+  margin-top: 17px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+.beta-out button {
+  margin-top: 10px;
+}
+.beta-copy-options {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  margin-bottom: 8px;
+}
+.beta-manage h3 button {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.beta-record {
+  margin-top: 13px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.beta-record div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.beta-record b {
+  font-size: 1rem;
+}
+.beta-record span {
+  font-size: 0.8rem;
+  background: #edf2fa;
+  display: inline-block;
+  padding: 2px 7px;
+  color: #405b84;
+  border-radius: 5px;
+  margin-left: 7px;
+}
+.beta-record small {
+  display: block;
+  font-size: 0.88rem;
+  color: #526788;
+  margin-top: 4px;
+}
+.beta-record button {
+  font-size: 0.9rem;
+  color: #b03740;
+  flex: none;
+}
+.beta-expiry {
+  font-size: 0.82rem;
+  color: #657690;
+  margin: 12px 0;
+}
+@media (max-width: 890px) {
+  .beta-outer {
+    padding: 24px 3%;
+  }
+  .beta-sky {
+    padding: 30px 24px;
+  }
+  .beta-panel {
+    padding: 30px 25px;
+  }
+  .beta-features {
+    gap: 10px;
+  }
+  .beta-caption b {
+    font-size: 1.35rem;
+  }
+}
+@media (max-width: 720px) {
+  .beta-box {
+    grid-template-columns: 1fr;
+    max-width: 470px;
+  }
+  .beta-sky {
+    min-height: 142px;
+    padding: 20px 24px;
+  }
+  .beta-caption p {
+    display: none;
+  }
+  .beta-caption b {
+    font-size: 1.1rem;
+  }
+  .beta-globe {
+    max-height: 120%;
+    width: 45%;
+    left: 83%;
+    top: 53%;
+  }
+  .beta-brand {
+    font-size: 1.2rem;
+  }
+  .beta-brand img {
+    width: 34px;
+    height: 34px;
+  }
+  .beta-brand span {
+    font-size: 0.76rem;
+  }
+  .beta-panel {
+    padding: 25px 22px;
+  }
+  .beta-manage form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .beta-features {
+    gap: 9px;
+  }
+  .beta-features span {
+    font-size: 0.84rem;
+    gap: 3px;
+  }
+  .beta-admin {
+    margin-top: 15px;
+    padding-top: 12px;
+  }
+}

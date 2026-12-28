@@ -8,7 +8,10 @@ import {
   Sunrise,
   Flame,
   BookOpenText,
+  ScrollText,
 } from "lucide-react";
+import { ReleaseGroup } from "./release-group";
+import { explainTerms } from "@/lib/plain";
 import { models, type Entry } from "@/lib/catalog";
 import { shiftDay, reportFor, type Brief } from "@/lib/insight";
 
@@ -39,7 +42,7 @@ export function MorningTeaser({
           每日早报 <time>{day.slice(5).replace("-", " / ")}</time>
         </b>
         <span>
-          {report?.list.length
+          {report?.list.length || report?.saved
             ? report.lead
             : report
               ? "昨日暂无已收录更新，查看往期早报"
@@ -61,7 +64,6 @@ export function Report({
   briefs,
   open,
   today,
-  unavailable,
 }: {
   day: string;
   change: (day: string) => void;
@@ -69,11 +71,10 @@ export function Report({
   briefs: Brief[];
   open: (e: Entry) => void;
   today: string;
-  unavailable: boolean;
 }) {
   const date = shiftDay(day, -1);
   const r = reportFor(entries, date, briefs);
-  const list = r.list.filter((e) => !e.insight?.reason);
+  const total = r.mainRows.length + r.versionRows.length;
   return (
     <section className="brief">
       <div className="briefHeader">
@@ -101,38 +102,52 @@ export function Report({
       </div>
       <div className="briefLead">
         <b>
-          {date} · {r.count} 款产品 · {r.list.length} 条更新
+          {date} · {r.count} 款产品 · {total} 条动态
+          {total < r.list.length && " · 共 " + r.list.length + " 条发布记录"}
         </b>
         <p>{r.lead}</p>
       </div>
-      {unavailable && (
-        <p className="muted">部分来源暂时无法连接，先展示已收录的记录。</p>
-      )}
-      {[r.major, list].map(
+      <p className="briefGuide">
+        <BookOpenText /> 点开看看怎么用、谁能用，还能查术语和官方原文
+      </p>
+      {[r.mainRows, r.versionRows].map(
         (group, i) =>
           group.length > 0 && (
-            <section key={i} className="briefGroup">
+            <section
+              key={i}
+              className={"briefGroup" + (i ? " briefVersions" : "")}
+            >
               <h3>
-                {i === 0 ? <Flame /> : <Sparkles />}
-                {i === 0 ? "重要更新" : "其他动态"}
+                {i === 0 ? <Sparkles /> : <ScrollText />}
+                {i === 0 ? (r.saved ? "功能亮点" : "动态速读") : "版本记录"}
                 <span>{group.length}</span>
               </h3>
-              {group.map((e) => (
-                <button key={e.id} onClick={() => open(e)}>
-                  <img src={"/brands/" + models[e.brand].icon} alt="" />
-                  <span>
-                    <b>{e.title}</b>
-                    <span>{e.summary}</span>
-                  </span>
-                </button>
-              ))}
+              {group.map((row) => {
+                const e = row.entry;
+                if (row.items.length > 1)
+                  return (
+                    <ReleaseGroup
+                      key={e.id}
+                      row={row}
+                      open={open}
+                      view="brief"
+                    />
+                  );
+                return (
+                  <button key={e.id} onClick={() => open(e)}>
+                    <img src={"/brands/" + models[e.brand].icon} alt="" />
+                    <span>
+                      <b>{e.title}</b>
+                      {(i === 0 || e.insight?.versionOnly) && (
+                        <span>{e.summary}</span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
             </section>
           ),
       )}
-      <p className="muted">
-        按公告日期汇总前一天的更新，点开条目可读中文解读与官方原文。
-        {r.saved ? "本期导读已同步。" : "本期为已收录内容的自动汇总。"}
-      </p>
     </section>
   );
 }
@@ -201,9 +216,6 @@ function LocalTranslation({ text }: { text: string }) {
         </p>
       )}
       {state === "working" && <small>正在准备本机中文翻译…</small>}
-      {state === "unavailable" && (
-        <small>此浏览器暂不可用本机翻译，先展示中文要点。</small>
-      )}
       {["failed", "downloadable", "downloading"].includes(state) && (
         <button className="outline translateButton" onClick={translate}>
           <Languages />
@@ -219,17 +231,22 @@ export function ReadingPanel({ entry }: { entry: Entry }) {
   const info = entry.insight;
   if (!info) return null;
   const original = info.original;
+  const terms = explainTerms(
+    [entry.title, entry.summary, original, entry.version, ...entry.tags].join(
+      " ",
+    ),
+  );
   return (
     <div className="reading">
       <div className="readingTitle">
         <Languages />
-        中文解读{" "}
+        {entry.summary === info.impact ? "了解这次更新" : "对你有什么帮助"}{" "}
         <small>
           {info.mode === "brief"
             ? "早报整理"
             : info.mode === "local"
-              ? "关键词提要"
-              : "使用建议"}
+              ? "自动整理"
+              : "智迹整理"}
         </small>
       </div>
       {info.reason && (
@@ -238,14 +255,29 @@ export function ReadingPanel({ entry }: { entry: Entry }) {
           重要 · {info.reason}
         </strong>
       )}
-      <p>{info.impact}</p>
-      {original && info.mode === "local" && (
-        <LocalTranslation text={original} />
+      {entry.summary !== info.impact && <p>{info.impact}</p>}
+      {terms.length > 0 && (
+        <details className="plainTerms">
+          <summary>这些词是什么意思？</summary>
+          <dl>
+            {terms.map(({ term, meaning }) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       )}
       {original && (
         <details>
-          <summary>对照英文原文</summary>
-          <p lang="en">{original}</p>
+          <summary>查看版本和原始说明</summary>
+          <p>{original}</p>
+          {info.mode === "local" &&
+            !info.versionOnly &&
+            !/[\u3400-\u9fff]/.test(original.split(" · ").at(-1) || "") && (
+              <LocalTranslation text={original} />
+            )}
         </details>
       )}
     </div>

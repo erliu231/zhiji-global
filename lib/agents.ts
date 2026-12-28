@@ -116,14 +116,7 @@ export function parseAgents(id: Source, raw: string, until: string): Entry[] {
       ? "本次更新包含问题修复与稳定性改进，官方没有列出具体改动。"
       : chinese
         ? body
-        : tags.length > 1
-          ? "本次公告涉及" +
-            tags
-              .filter((t) => t !== model.category)
-              .slice(0, 2)
-              .join("、") +
-            "。点开查看原文摘要和完整说明。"
-          : "官方已公布这次更新，详细变更和适用范围见原文。";
+        : "发布记录没有说明具体变化。";
     const cli =
       id === "codex" &&
       version.match(
@@ -163,12 +156,26 @@ export function parseAgents(id: Source, raw: string, until: string): Entry[] {
       const body =
         entry.split("<content")[1]?.split("</content>")[0]?.slice(0, 4800) ||
         "";
+      const lines = body
+        .split("&lt;li&gt;")
+        .slice(1)
+        .map((line) => plain(line.split("&lt;/li&gt;")[0]))
+        .filter(Boolean);
+      // A version heading may be followed by actual changes in the next bullet.
       const first =
-        body
-          .split("&lt;li&gt;")
-          .slice(1)
-          .map((line) => line.split("&lt;/li&gt;")[0])
-          .find((line) => !/^Release notes/i.test(plain(line))) ||
+        lines.find((line) =>
+          /critical security|security (?:patch|fix|vulnerability)|紧急安全|高危漏洞|安全补丁/i.test(
+            line,
+          ),
+        ) ||
+        lines.find(
+          (line) =>
+            !/^Release notes/i.test(line) &&
+            line.replace(
+              /^(?:release\s+|version\s+)?(?:rust-|dsh-)?v?/i,
+              "",
+            ) !== version.slice(1),
+        ) ||
         body.replace(/^[^>]*>/, "");
       add({
         date,

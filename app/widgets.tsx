@@ -24,6 +24,8 @@ import {
   type Kind,
 } from "@/lib/catalog";
 import { ReadingPanel } from "./brief";
+import { groupUpdates } from "@/lib/readable";
+import { tagLabel, kindLabel } from "@/lib/plain";
 import type { useTracker } from "./use-tracker";
 type Tracker = ReturnType<typeof useTracker>;
 
@@ -35,7 +37,9 @@ export function Logo({ brand }: { brand: Brand }) {
   );
 }
 export function KindLabel({ kind }: { kind: Kind }) {
-  return <span className={"kind k" + kinds.indexOf(kind)}>{kind}</span>;
+  return (
+    <span className={"kind k" + kinds.indexOf(kind)}>{kindLabel(kind)}</span>
+  );
 }
 export function Follow({ brand, t }: { brand: Brand; t: Tracker }) {
   const following = t.marks.follow.includes(brand);
@@ -183,10 +187,9 @@ export function Featured({
   );
   const entry = highlights[slide];
   const headline = models[entry.brand].name;
+  const firstSentence = entry.summary.match(/^[^。！？]+[。！？]/)?.[0];
   const summary =
-    entry.id === "dsh-2026-12-23-alpha"
-      ? "可按任务选择辅助模型，一个工作区支持多个本地目录。"
-      : entry.summary;
+    firstSentence && firstSentence.length >= 15 ? firstSentence : entry.summary;
   return (
     <section
       className={"hero hero-" + ["deepseek", "kimi", "qwen"][slide]}
@@ -264,7 +267,8 @@ export function Article({
         <p>{e.summary}</p>
         <div className="entryFoot">
           <div className="tags">
-            {e.tags.map((tag) => (
+            {e.insight?.versionOnly && <span>{e.version}</span>}
+            {[...new Set(e.tags.map(tagLabel))].map((tag) => (
               <span key={tag}>{tag}</span>
             ))}
           </div>
@@ -334,7 +338,7 @@ export function Detail({
 }) {
   const related = t.entries.filter((x) => x.brand === e.brand && x.id !== e.id);
   const earlier = related.filter((x) => x.date < e.date).slice(0, 3);
-  const list = earlier.length ? earlier : related.slice(0, 3);
+  const list = groupUpdates(earlier.length ? earlier : related).slice(0, 3);
   return (
     <div className="detail">
       <div className="modelRow">
@@ -350,7 +354,10 @@ export function Detail({
       <h2>{e.title}</h2>
       <div className="tags">
         <KindLabel kind={e.kind} />
-        {e.tags.map((tag) => (
+        {!e.title.includes(e.version) && /\d/.test(e.version) && (
+          <span>{e.version}</span>
+        )}
+        {[...new Set(e.tags.map(tagLabel))].map((tag) => (
           <span key={tag}>{tag}</span>
         ))}
       </div>
@@ -389,10 +396,10 @@ export function Detail({
             <Clock3 />
             {earlier.length ? "此前更新" : "相关更新"}
           </h3>
-          {list.map((x) => (
+          {list.map(({ items: [x] }) => (
             <button className="related" key={x.id} onClick={() => open(x)}>
               <time>{x.date}</time>
-              {x.title}
+              {x.insight?.versionOnly ? x.version : x.title}
             </button>
           ))}
         </>

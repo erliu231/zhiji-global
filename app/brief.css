@@ -142,6 +142,21 @@
 .briefLead p {
   color: #563a24;
 }
+.briefGuide {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 0;
+  color: #536382;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.briefGuide svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--blue);
+}
 .briefGroup h3 {
   margin: 22px 0 5px;
   font-size: 1.06rem;
@@ -155,7 +170,6 @@
   width: 19px;
   color: var(--blue);
 }
-.briefGroup h3 svg.lucide-flame,
 .reading strong {
   color: #c14c12;
 }
@@ -178,6 +192,18 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+.briefVersions button {
+  padding: 10px 0;
+  align-items: center;
+}
+.briefVersions button img {
+  width: 22px;
+  height: 22px;
+}
+.briefVersions button b {
+  font-size: 0.94rem;
+  font-weight: 550;
+}
 .briefGroup button:hover b {
   color: var(--blue);
 }
@@ -186,6 +212,93 @@
   color: #536382;
   margin-top: 5px;
   font-size: 0.94rem;
+}
+.release-brief,
+.release-news {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  text-align: left;
+  padding: 14px 0;
+}
+.release-brief {
+  border-bottom: 1px solid var(--line);
+}
+.release-brief > .logo {
+  width: 28px;
+  height: 28px;
+}
+.release-news {
+  border-top: 1px solid var(--line);
+}
+.releaseGroup h4 {
+  font-size: 1rem;
+  line-height: 1.6;
+  margin: 0 0 4px;
+}
+.entry.releaseGroup h4 {
+  margin-top: 9px;
+  font-size: 1.18rem;
+  font-weight: 650;
+}
+.modalBody .releaseGroup p {
+  color: #536382;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  margin: 0;
+}
+.releaseGroup summary {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--blue);
+  font-size: 0.9rem;
+  font-weight: 550;
+  cursor: pointer;
+  margin-top: 8px;
+  padding: 4px 0;
+}
+.releaseGroup svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.releaseGroup details[open] summary svg {
+  transform: rotate(180deg);
+}
+.releaseGroup details:not([open]) summary span:last-child,
+.releaseGroup details[open] summary span:first-of-type {
+  display: none;
+}
+.releaseLinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 6px;
+  padding: 7px 0 3px;
+}
+.releaseGroup .releaseLinks button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  overflow-wrap: anywhere;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #e1e8f4;
+  background: #f7f9fd;
+  border-radius: 8px;
+  color: #35496e;
+  padding: 8px;
+}
+.releaseGroup .releaseLinks button:hover,
+.releaseGroup .releaseLinks button:focus-visible {
+  color: var(--blue);
+  border-color: currentColor;
+}
+.unreadGroup {
+  color: #ca3851;
+  font-size: 0.84rem;
 }
 .reading {
   background: #f2f6ff;
@@ -224,6 +337,26 @@
   color: #365182;
   font-size: 0.9rem;
   cursor: pointer;
+}
+.reading .plainTerms {
+  padding-top: 12px;
+  border-top: 1px solid #dbe5fa;
+}
+.plainTerms dl {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+.plainTerms dl div {
+  margin: 12px 0;
+}
+.plainTerms dt {
+  font-weight: 650;
+  color: #224bcc;
+}
+.plainTerms dd {
+  color: #35496e;
+  margin: 3px 0;
 }
 .reading .translateButton {
   margin-top: 12px;

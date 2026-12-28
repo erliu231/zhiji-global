@@ -2,11 +2,14 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./brief.css";
 import "./ranks.css";
+import "./community.css";
 
 export const metadata: Metadata = {
-  title: "智迹全球版 3.0 · 智能体追踪与全球榜单",
+  title: "智迹全球版 4.1 · 邀请内测",
+  robots: { index:false,follow:false },
+  referrer: "no-referrer",
   description:
-    "追踪国内外智能体与模型的版本发布、能力变化与 API 更新，按产品关注、回顾与收藏官方动态。",
+    "用中文了解国内外 AI 助手和模型更新了什么，哪些变化对你有用。关注常用产品，查看早报和官方原文。",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/favicon.svg", apple: "/app-180.png" },
   appleWebApp: {

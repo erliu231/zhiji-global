@@ -1,4 +1,6 @@
 "use client";
+import { storageKey, accountHeaders } from "./account";
+import { combineHistory } from "@/lib/guard-data";
 import { useEffect, useRef, useState } from "react";
 import {
   sourceFor,
@@ -18,14 +20,17 @@ import type { useTracker } from "./use-tracker";
 import { repositories } from "@/lib/scores";
 const get = <T>(key: string, other: T): T => {
   try {
-    return JSON.parse(localStorage.getItem("zj3:" + key) || "null") ?? other;
+    return (
+      JSON.parse(localStorage.getItem(storageKey("zj3:", key)) || "null") ??
+      other
+    );
   } catch {
     return other;
   }
 };
 const save = (k: string, v: unknown) => {
   try {
-    localStorage.setItem("zj3:" + k, JSON.stringify(v));
+    localStorage.setItem(storageKey("zj3:", k), JSON.stringify(v));
     return true;
   } catch {
     return false;
@@ -50,7 +55,7 @@ export function useRanks(t: Tracker, tab: number) {
   const [data, setData] = useState<Data>({});
   const [hist, setHist] = useState<History>({});
   const [repo, setRepo] = useState<Record<string, Feed>>({});
-  const [watched, setWatched] = useState<string[]>([]);
+  const watched = t.marks.watch;
   const [alerts, setAlerts] = useState(false);
   const [notice, setNotice] = useState("");
   const [board, setBoard] = useState<Board>("general");
@@ -63,13 +68,7 @@ export function useRanks(t: Tracker, tab: number) {
   const settings = useRef({ t, watched, alerts });
   settings.current = { t, watched, alerts };
   function toggle(id: string, name: string) {
-    const next = watched.includes(id)
-      ? watched.filter((x) => x !== id)
-      : [...watched, id];
-    setWatched(next);
-    if (!save("watched", next))
-      t.notify("本机存储不可用，关注仅在本次打开时生效");
-    else t.notify((next.includes(id) ? "本机已关注 " : "已取消关注 ") + name);
+    t.toggle("watch", id, name);
   }
   function changeAlerts() {
     if (!alerts) {
@@ -143,10 +142,20 @@ export function useRanks(t: Tracker, tab: number) {
     setFailure(false);
     let seed: Record<string, Feed | Packet> = {};
     try {
-      const res = await fetch("/api/ranks?source=snapshot");
+      const res = await fetch("/api/ranks?source=snapshot", {
+        headers: accountHeaders(),
+      });
       if (res.ok) seed = await res.json();
     } catch {}
     history.current = get("history", {});
+    void fetch("/api/ranks?source=history", {
+      headers: accountHeaders(), signal: AbortSignal.timeout(12000),
+    }).then(async res => {
+      if (!res.ok) return;
+      const past = await res.json() as History;
+      history.current = combineHistory(history.current, past, Date.now());
+      publish();
+    }).catch(() => {});
     for (const k of jobs) {
       const cached = get<Packet | Feed | undefined>("data:" + k, undefined);
       const choice =
@@ -182,6 +191,7 @@ export function useRanks(t: Tracker, tab: number) {
         const old = current.current[k];
         try {
           const res = await fetch("/api/ranks?source=" + k, {
+            headers: accountHeaders(),
             signal: AbortSignal.timeout(35000),
           });
           const item = (await res.json()) as Packet | Feed;
@@ -220,7 +230,6 @@ export function useRanks(t: Tracker, tab: number) {
     await Promise.all([pull(), pull()]);
   }
   useEffect(() => {
-    setWatched(get("watched", []));
     setAlerts(get("alerts", false));
     setNotice(get("notice", ""));
     void loadSeed();

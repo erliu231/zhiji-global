@@ -1,4 +1,5 @@
 "use client";
+import { SourceReport } from "./source-report";
 
 import { useState, useEffect, useRef } from "react";
 import {
@@ -18,13 +19,19 @@ import {
   Layers,
   Inbox,
   ExternalLink,
-  Smartphone,
+  Monitor,
   Globe2,
   SlidersHorizontal,
   CircleCheck,
   Info,
   Trophy,
+  MessagesSquare,
 } from "lucide-react";
+import { Community } from "./community";
+import type { Account } from "./account";
+import { Access, until } from "./beta";
+import "./beta.css";
+import { LinkSeat } from "./link-seat";
 import { useRanks } from "./use-ranks";
 import { Ranking, RankTeaser } from "./ranking";
 import { Directory, totalProducts } from "./directory";
@@ -34,6 +41,7 @@ import {
   categories,
   models,
   kinds,
+  failureLabels,
   sourceIds,
   sources,
   type Brand,
@@ -48,12 +56,22 @@ import {
   Logo,
   Modal,
 } from "./widgets";
+import { ReleaseGroup } from "./release-group";
+import { groupUpdates } from "@/lib/readable";
+import { tagLabel, kindLabel } from "@/lib/plain";
 import { ranked, priorityReason } from "@/lib/insight";
 import { MorningTeaser, Report } from "./brief";
 import { useTracker } from "./use-tracker";
 
-const tabs = ["动态首页", "智能体库", "我的关注", "我的收藏", "全球榜单"];
-const icons = [Newspaper, LayoutGrid, Heart, Bookmark, Trophy];
+const tabs = [
+  "动态首页",
+  "智能体库",
+  "我的关注",
+  "我的收藏",
+  "全球榜单",
+  "社区",
+];
+const icons = [Newspaper, LayoutGrid, Heart, Bookmark, Trophy, MessagesSquare];
 const format = (ts: number) =>
   new Date(ts + 28800000).toISOString().slice(5, 16).replace("T", " ");
 const normalize = (s: string) => s.toLowerCase().replace(/[\s.\-_]/g, "");
@@ -68,6 +86,12 @@ type Sheet =
   | "search";
 
 export default function Home() {
+  return <Access>{(account) => <Dashboard account={account} />}</Access>;
+}
+
+function Dashboard({ account }: { account: Account }) {
+  const [communityProduct, setCommunityProduct] = useState("");
+  const [communityKey, resetCommunity] = useState(0);
   const t = useTracker();
   const { entries, marks, status, refreshing } = t;
   const [important, setImportant] = useState(false);
@@ -110,7 +134,15 @@ export default function Home() {
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!sheet && e.key === "/" && !(e.target instanceof HTMLInputElement)) {
+      if (
+        !sheet &&
+        e.key === "/" &&
+        !(
+          e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement ||
+          document.querySelector("dialog[open]")
+        )
+      ) {
         e.preventDefault();
         if (input.current?.offsetWidth) input.current.focus();
         else setSheet("search");
@@ -122,6 +154,13 @@ export default function Home() {
 
   useEffect(() => {
     const navigateFromLink = () => {
+      if (
+        location.hash === "#community" ||
+        /^#community\/[a-f0-9-]{36}$/.test(location.hash)
+      ) {
+        go(5);
+        return;
+      }
       if (location.hash === "#ranks" || location.hash === "#library") {
         go(location.hash === "#ranks" ? 4 : 1);
         history.replaceState(null, "", location.pathname + location.search);
@@ -183,11 +222,14 @@ export default function Home() {
             e.insight?.original,
             e.insight?.impact,
             ...e.tags,
+            ...e.tags.map(tagLabel),
+            kindLabel(e.kind),
             e.kind,
             e.date,
           ].join(" "),
         ).includes(q)),
   );
+  const displayed = groupUpdates(filtered);
   const availableBrands = brands.filter((b) =>
     filtered.some((e) => e.brand === b),
   );
@@ -214,8 +256,13 @@ export default function Home() {
         (!t.majorOnly || !!priorityReason(e)),
     ),
   );
+  const messages = groupUpdates(recent);
   const unread =
-    t.scope === "off" ? [] : recent.filter((e) => !t.readIds.includes(e.id));
+    t.scope === "off"
+      ? []
+      : messages.filter((row) =>
+          row.items.some((e) => !t.readIds.includes(e.id)),
+        );
   const inHome =
     tab === 0 &&
     !important &&
@@ -243,7 +290,15 @@ export default function Home() {
     setDate("");
     setLimit(10);
   }
+  function viewReviews(product: string) {
+    go(5);
+    setCommunityProduct(product);
+  }
   function go(index: number) {
+    setCommunityProduct("");
+    if (index === 5) resetCommunity((x) => x + 1);
+    if (location.hash.startsWith("#community") && index !== 5)
+      history.replaceState(null, "", location.pathname + location.search);
     setVersions(false);
     setTab(index);
     clear();
@@ -324,7 +379,9 @@ export default function Home() {
         >
           <option value="">全部类型</option>
           {kinds.map((k) => (
-            <option key={k}>{k}</option>
+            <option value={k} key={k}>
+              {kindLabel(k)}
+            </option>
           ))}
         </select>
         <ChevronDown />
@@ -333,14 +390,17 @@ export default function Home() {
   );
   const nav = (
     <nav aria-label="主导航">
-      {[0, 1, 4, 2, 3].map((i) => {
+      {[0, 1, 4, 5, 2, 3].map((i) => {
         const name = tabs[i];
         const Icon = icons[i];
         return (
           <button
             key={name}
             aria-current={i === tab ? "page" : undefined}
-            onClick={() => go(i)}
+            onClick={() => {
+              if (i === 5) history.replaceState(null, "", "#community");
+              go(i);
+            }}
             className={tab === i ? "current" : ""}
           >
             <Icon />
@@ -357,7 +417,7 @@ export default function Home() {
     detail: "更新详情",
     news: "更新提醒",
     settings: "同步与设置",
-    install: "添加到主屏幕",
+    install: "内测与桌面",
     calendar: "按日期查看",
     filter: "筛选动态",
     search: "搜索",
@@ -376,8 +436,11 @@ export default function Home() {
             if (mobile) close();
           }
         }}
-        aria-label="搜索智能体和更新"
-        placeholder="搜索智能体、模型或版本"
+        aria-label={tab === 5 ? "搜索社区" : "搜索智能体和更新"}
+        maxLength={tab === 5 ? 80 : undefined}
+        placeholder={
+          tab === 5 ? "搜索帖子、产品或昵称" : "搜索智能体、模型或版本"
+        }
         enterKeyHint="search"
       />
       {query ? (
@@ -396,7 +459,7 @@ export default function Home() {
         <div className="wrap headerInner">
           <button className="brand" onClick={() => go(0)} aria-label="智迹首页">
             <img src="/favicon.svg" alt="" />
-            智迹<span className="globalLabel">全球版 3.0</span>
+            智迹<span className="globalLabel">全球版 4.1</span>
           </button>
           {nav}
           <div className="tools">
@@ -428,7 +491,15 @@ export default function Home() {
           </div>
         </div>
       </header>
-      {tab === 4 ? (
+      {tab === 5 ? (
+        <Community
+          key={communityKey}
+          query={query}
+          clearSearch={() => search("")}
+          product={communityProduct}
+          account={account}
+        />
+      ) : tab === 4 ? (
         <Ranking r={ranks} query={query} />
       ) : tab === 1 && !versions ? (
         <main>
@@ -437,6 +508,7 @@ export default function Home() {
             t={t}
             query={query}
             pick={pickModel}
+            review={viewReviews}
             versions={() => {
               clear();
               setVersions(true);
@@ -452,6 +524,7 @@ export default function Home() {
                 t={t}
                 query={query}
                 pick={pickModel}
+                review={viewReviews}
                 followOnly
               />
             )}
@@ -593,7 +666,7 @@ export default function Home() {
                     <X />
                   </button>
                 )}
-                <span>{filtered.length} 条动态</span>
+                <span>{displayed.length} 条动态</span>
                 <button className="clear" onClick={clear}>
                   清除筛选
                 </button>
@@ -632,7 +705,9 @@ export default function Home() {
             ) : archive ? (
               <div className="library">
                 {availableBrands.map((b) => {
-                  const history = filtered.filter((e) => e.brand === b);
+                  const history = displayed.filter(
+                    (row) => row.entry.brand === b,
+                  );
                   return (
                     <section key={b} className="panel libraryItem">
                       <div className="modelRow">
@@ -646,14 +721,16 @@ export default function Home() {
                         <Follow brand={b} t={t} />
                       </div>
                       <p>{models[b].about}</p>
-                      {history.slice(0, 3).map((e) => (
+                      {history.slice(0, 3).map(({ entry: e, items, title }) => (
                         <button
                           key={e.id}
                           className="related"
-                          onClick={() => open(e)}
+                          onClick={() =>
+                            items.length > 1 ? pickModel(b) : open(e)
+                          }
                         >
                           <time>{e.date.slice(5)}</time>
-                          {e.title}
+                          {title}
                         </button>
                       ))}
                       <button
@@ -668,10 +745,26 @@ export default function Home() {
               </div>
             ) : (
               <div className="cards">
-                {filtered.slice(0, limit).map((e) => (
-                  <Article key={e.id} entry={e} open={open} t={t} />
-                ))}
-                {limit < filtered.length && (
+                {displayed
+                  .slice(0, limit)
+                  .map((row) =>
+                    row.items.length > 1 ? (
+                      <ReleaseGroup
+                        key={row.entry.id}
+                        row={row}
+                        open={open}
+                        view="feed"
+                      />
+                    ) : (
+                      <Article
+                        key={row.entry.id}
+                        entry={row.entry}
+                        open={open}
+                        t={t}
+                      />
+                    ),
+                  )}
+                {limit < displayed.length && (
                   <button className="load" onClick={() => setLimit(limit + 10)}>
                     加载更多动态
                     <ChevronDown />
@@ -682,6 +775,17 @@ export default function Home() {
           </section>
           <aside>
             {calendar}
+            {tab === 0 && (
+              <button className="panel c-invite" onClick={() => go(5)}>
+                <MessagesSquare />
+                <span>
+                  <b>
+                    智迹社区 <small>4.1 内测</small>
+                  </b>
+                  聊体验、写评价、提建议
+                </span>
+              </button>
+            )}
             <section className="panel overview">
               <div className="panelHead">
                 <h2>
@@ -718,8 +822,8 @@ export default function Home() {
               </button>
               <span />
               <button onClick={() => setSheet("install")}>
-                <Smartphone />
-                手机使用
+                <Monitor />
+                桌面使用
               </button>
             </div>
           </aside>
@@ -739,7 +843,6 @@ export default function Home() {
               entries={entries}
               open={open}
               briefs={t.briefs}
-              unavailable={status.some((s) => !s.ok)}
             />
           )}
           {sheet === "detail" && detail && (
@@ -758,7 +861,7 @@ export default function Home() {
                   重置
                 </button>
                 <button className="primary" onClick={close}>
-                  查看 {filtered.length} 条动态
+                  查看 {displayed.length} 条动态
                 </button>
               </div>
             </div>
@@ -773,7 +876,7 @@ export default function Home() {
             >
               {searchBar(true)}
               <button className="primary" type="submit">
-                查看 {filtered.length} 条动态
+                查看 {displayed.length} 条动态
               </button>
             </form>
           )}
@@ -793,40 +896,54 @@ export default function Home() {
                   全部已读
                 </button>
               </div>
-              {recent.map((e) => (
-                <button key={e.id} className="news" onClick={() => open(e)}>
-                  <Logo brand={e.brand} />
-                  <span>
-                    {e.insight?.reason && <b className="hotLabel">重要</b>}
-                    {e.title}
-                    <small>{e.date}</small>
-                  </span>
-                  {!t.readIds.includes(e.id) && <i />}
-                </button>
-              ))}
+              {messages.map((row) => {
+                const e = row.entry;
+                if (row.items.length > 1)
+                  return (
+                    <ReleaseGroup
+                      key={e.id}
+                      row={row}
+                      open={open}
+                      view="news"
+                      readIds={t.readIds}
+                      markRead={t.markRead}
+                    />
+                  );
+                return (
+                  <button key={e.id} className="news" onClick={() => open(e)}>
+                    <Logo brand={e.brand} />
+                    <span>
+                      {e.insight?.reason && <b className="hotLabel">重要</b>}
+                      {e.title}
+                      <small>{e.date}</small>
+                    </span>
+                    {!t.readIds.includes(e.id) && <i />}
+                  </button>
+                );
+              })}
               {!recent.length && <p>近 7 天暂无更新。</p>}
               <p className="muted">
-                页面在前台时每 15
-                分钟检查一次，首次只建立更新记录。这里的开关只管理本设备。ChatGPT
-                消息任务需要单独设置。
+                打开智迹并停留在页面上时，每 15
+                分钟检查一次。第一次只记录已有更新，以后发现新内容才提醒。这里的设置只对当前设备生效。
               </p>
             </>
           )}
           {sheet === "settings" && (
             <div className="settings">
               <ReminderPanel t={t} />
+              {!account.admin && <LinkSeat account={account} />}
               <button
                 className="installLink"
                 onClick={() => setSheet("install")}
               >
-                <Smartphone />
-                添加到手机主屏幕
+                <Monitor />
+                内测身份与桌面使用
               </button>
               <p>
                 <CircleCheck />
-                关注与收藏
+                关注、星标与收藏
                 {t.sync === "synced"
-                  ? "已同步到当前账号"
+                  ? "已同步到当前内测身份"
                   : t.sync === "local"
                     ? "保存在此浏览器"
                     : t.sync === "pending"
@@ -845,6 +962,7 @@ export default function Home() {
                   刷新
                 </button>
               </div>
+              {account.admin && <SourceReport refreshing={refreshing} />}
               {sourceIds.map((id) => {
                 const source = sources[id],
                   s = status.find((x) => x.source === id);
@@ -864,7 +982,10 @@ export default function Home() {
                           ? "正在检查"
                           : s?.ok
                             ? "已检查 " + format(s.checked)
-                            : "读取失败 · " +
+                            : (s?.reason
+                                ? failureLabels[s.reason]
+                                : "读取失败") +
+                              " · " +
                               (s?.checked
                                 ? "上次成功 " + format(s.checked)
                                 : "保留历史数据")}
@@ -876,8 +997,8 @@ export default function Home() {
               })}
               <p className="muted">
                 <Info />
-                打开或回到应用时检查，前台每 15
-                分钟刷新。服务器会短暂缓存结果。日期以各公告为准，检查时间为北京时间。
+                打开或回到智迹时会检查更新。停留在这里时，每 15
+                分钟再检查一次。短时间内刷新可能看到相同内容。发布日期以官方公告为准，检查时间为北京时间。
               </p>
               <p className="muted">
                 历史精选与自动更新并列展示。ChatGPT 日志同时覆盖 dots。千问 Go!
@@ -888,7 +1009,17 @@ export default function Home() {
           {sheet === "install" && (
             <div className="install">
               <img src="/favicon.svg" alt="" />
-              <h3>随时查看模型动态</h3>
+              <h3>{account.byline} · 智迹 4.1</h3>
+              {account.expires ? (
+                <p>
+                  内测有效至 {until(account.expires)}
+                  （北京时间）。{account.linked ? "在其他电脑上登录已绑定的 ChatGPT 账号，就能继续使用同一身份。" : "免登录身份保存在本浏览器。换电脑或清理网站数据前，可在设置里绑定账号。"}
+                </p>
+              ) : (
+                <p>
+                  你是站点管理员。打开「社区」中的「邀请管理」，即可创建或撤销内测邀请。
+                </p>
+              )}
               {install && (
                 <button
                   className="primary"
@@ -900,16 +1031,24 @@ export default function Home() {
                   安装智迹
                 </button>
               )}
-              <p>在手机浏览器打开当前网址，并登录同一账号。</p>
               <p>
-                <b>iPhone / iPad</b>
-                <br />在 Safari 的分享菜单中选择“添加到主屏幕”。
+                在电脑上可用 Ctrl+D
+                收藏此页。也可以在浏览器菜单中选择安装应用，固定在桌面使用。
               </p>
               <p>
-                <b>安卓手机</b>
-                <br />
-                在浏览器菜单中选择“安装应用”或“添加到主屏幕”。
+                普通网址仅供已领取名额的浏览器使用。邀请其他人时请分享专属邀请链接。
               </p>
+              {!account.admin && (
+                <p>
+                  <a
+                    className="c-text"
+                    target="_top"
+                    href="/signin-with-chatgpt?return_to=%2F%23community"
+                  >
+                    站点管理员登录
+                  </a>
+                </p>
+              )}
               <button
                 className="outline"
                 onClick={async () => {
@@ -1000,7 +1139,7 @@ function ReminderPanel({ t }: { t: ReturnType<typeof useTracker> }) {
         点，在应用前台首次检查到符合范围的昨日更新时提醒一次。
       </small>
       <small>
-        重要更新包括新模型、关键能力开放、接口迁移、价格调整和重要安全修复。常规更新仍可在首页查看。
+        新模型、新功能、价格或用量变化、需要换用新服务的通知和重要安全修复都会优先提醒。普通更新仍可在首页查看。
       </small>
       {!t.canNotify && (
         <small>此浏览器暂不支持系统通知，仍可查看站内提醒。</small>
