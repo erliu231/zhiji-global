@@ -1,6 +1,16 @@
 # 智迹全球版 4.1 · 免登录内测
 
-## 同步与检查
+## [下载智迹 4.1 内测版 · Windows x64 安装包](https://github.com/erliu231/zhiji-global/releases/download/windows-v4.1.0-beta.1/Zhiji-Beta-4.1.0-x64.exe)
+
+双击安装并确认，自动打开智迹全球版 4.1 内测。适用于 Windows 10/11 x64，需 .NET Framework 4.8 和现代浏览器。优先使用 Edge 独立窗口。安装包约 35.4 MiB，内置 Node.js，无需安装开发工具，可与 3.0 并存。
+
+- 桌面版免登录，内置动态与榜单快照，可联网刷新。关注、星标和收藏保存在当前浏览器。
+- 社区为本机体验区。发帖、评分与回复保存在当前 Windows 用户的本地数据库，其他人看不到，不会上传到线上社区。线上内测仍需邀请，身份同步和云端早报任务不包含在桌面版中。
+- 服务仅监听 127.0.0.1:37654，关闭页面后空闲约 5 分钟自动退出。重新打开请用桌面快捷方式。
+- 卸载前关闭智迹窗口，在 Windows 设置的「应用」中卸载「智迹全球版 4.1 内测」。个人数据保留在浏览器及 %LOCALAPPDATA%\ZhijiBeta41Data。
+- 安装包未进行代码签名，可在[发布页](https://github.com/erliu231/zhiji-global/releases/tag/windows-v4.1.0-beta.1)核对 SHA-256。
+
+## 线上内测站的同步与检查
 
 - 星标、关注和收藏按身份同步。第一次打开新版时，浏览器里原来的星标会加入同步队列。没有登录身份的本地预览只使用浏览器存储。提醒权限仍由每台电脑单独决定。
 - 榜单按北京时间保存最近约一个月的每日排名，可在新电脑上对照同一地区和测试组合。新增记录从首次成功采集开始。只有数据较完整且日期合理时才更新快照。
@@ -87,3 +97,4 @@ node node_modules/typescript/bin/tsc --noEmit
 ```
 
 部分品牌图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，许可见 [MIT License](public/brands/LICENSE.txt)。产品名称和标识归各自权利人所有。
+
