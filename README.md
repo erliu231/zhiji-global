@@ -1,4 +1,8 @@
-# 智迹全球版 3.0
+# 智迹全球版
+
+## [下载智迹 4.1 内测版 · Windows x64](https://github.com/erliu231/zhiji-global/releases/download/windows-v4.1.0-beta.1/Zhiji-Beta-4.1.0-x64.exe)
+
+免登录，可与 3.0 并存。发帖、评价和回复仅在本机保存，参加线上社区仍需邀请。[内测版说明与校验值](https://github.com/erliu231/zhiji-global/releases/tag/windows-v4.1.0-beta.1)
 
 ## [下载智迹全球版 3.0 · Windows x64 安装包](https://github.com/erliu231/zhiji-global/releases/download/windows-v3.0.0/Zhiji-Global-3.0.0-x64.exe)
 
@@ -81,4 +85,5 @@ node node_modules/typescript/bin/tsc --noEmit
 ```
 
 部分品牌图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，许可见 [MIT License](public/brands/LICENSE.txt)。产品名称和标识归各自权利人所有。
+
 
