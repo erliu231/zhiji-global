@@ -1,6 +1,15 @@
 # 智迹全球版 3.0
 
-## 同步与检查
+## [下载智迹全球版 3.0 · Windows x64 安装包](https://github.com/erliu231/zhiji-global/releases/download/windows-v3.0.0/Zhiji-Global-3.0.0-x64.exe)
+
+适用于 Windows 10/11 x64，需 .NET Framework 4.8 和现代浏览器。安装包约 35.4 MiB，内置 Node.js 运行环境。双击后确认安装，桌面将出现「智迹全球版 3.0」。优先使用 Edge 独立窗口，没有 Edge 时使用默认浏览器。
+
+- 首次启动即可查看内置快照。联网后从公开来源刷新，日期以各榜单显示为准。公开来源可能暂时不可用。
+- 关注与收藏保存在当前浏览器，清除站点数据会删除这些记录。数据库位于 %LOCALAPPDATA%\ZhijiGlobalData。桌面版不含云端身份同步、后台早报任务和 4.1 内测社区。
+- 服务仅监听本机 127.0.0.1:37653，关闭页面后空闲约 5 分钟退出。再次使用请从桌面快捷方式启动。
+- 从 Windows 设置的「应用」中卸载，个人数据会保留。安装包未经代码签名，可在[发布页](https://github.com/erliu231/zhiji-global/releases/tag/windows-v3.0.0)核对 SHA-256。
+
+## 网页版同步与检查
 
 - 星标、关注和收藏按身份同步。第一次打开新版时，浏览器里原来的星标会加入同步队列。没有登录身份的本地预览只使用浏览器存储。提醒权限仍由每台电脑单独决定。
 - 榜单按北京时间保存最近约一个月的每日排名，可在新电脑上对照同一地区和测试组合。新增记录从首次成功采集开始。只有数据较完整且日期合理时才更新快照。
@@ -72,3 +81,4 @@ node node_modules/typescript/bin/tsc --noEmit
 ```
 
 部分品牌图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，许可见 [MIT License](public/brands/LICENSE.txt)。产品名称和标识归各自权利人所有。
+
